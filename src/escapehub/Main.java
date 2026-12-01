@@ -57,8 +57,7 @@ public class Main {
     }
     // ---------------- Browser ----------------
     private static void runWebServer() {
-        WebServer web = new WebServer(data, store, missions, userService, teamService, gameService,
-                searchService);
+        WebServer web = new WebServer(data, store, missions, userService, teamService, gameService, searchService);
         try {
             web.start(8080);
         } catch (java.io.IOException e) {
