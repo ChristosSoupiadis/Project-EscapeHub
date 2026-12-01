@@ -16,3 +16,7 @@
 - Κανείς δεν κάνει push στο `main`. Κάθε task: δικό του branch → Pull Request → 1 review → merge.
 - Όνομα branch: `w1-<μέλος>-<τι-κάνει>`, π.χ. `w1-b-users`.
 - Πριν ξεκινήσεις κάτι νέο: `git pull` στο `main`.
+
+
+## Εβδομαδιαίες αναφορές
+- [Εβδομάδα 3](docs/week-03.md)
