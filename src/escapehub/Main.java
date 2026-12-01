@@ -6,9 +6,6 @@ import java.util.Scanner;
  * Το σημείο εκκίνησης του προγράμματος (η μοναδική main).
  * Εδώ υπάρχει μόνο το μενού της κονσόλας: διαβάζει τι πληκτρολογεί ο χρήστης
  * και καλεί τις κλάσεις service. Η λογική του παιχνιδιού είναι στις άλλες κλάσεις.
- *
- * ΕΚΔΟΣΗ ΕΒΔΟΜΑΔΑΣ 2: ομάδες, παιχνίδι στην κονσόλα, πρόοδος, αναζήτηση βιβλίων.
- * Την εβδομάδα 3 προστίθενται η αναζήτηση στο Wikidata και ο browser.
  */
 public class Main {
     private static final Scanner in = new Scanner(System.in);
@@ -18,10 +15,11 @@ public class Main {
     private static UserService userService;
     private static TeamService teamService;
     private static GameService gameService;
-    private static OpenLibraryClient openLibrary;
+    private static SearchService searchService;
+
     private static User currentUser = null;
     public static void main(String[] args) {
-        // 1. Φόρτωση αποστολών. Αν κάποιο αρχείο είναι λάθος, το πρόγραμμα σταματά εδώ.
+// 1. Φόρτωση αποστολών. Αν κάποιο αρχείο είναι λάθος, το πρόγραμμα σταματά εδώ.
         try {
             missions = new MissionCatalog(MissionLoader.loadFolder("missions"));
         } catch (IllegalStateException e) {
@@ -35,9 +33,18 @@ public class Main {
         userService = new UserService(data);
         teamService = new TeamService(data);
         gameService = new GameService(data);
-        openLibrary = new OpenLibraryClient(new HttpHelper());
-        System.out.println("=== EscapeHub (εβδομάδα 2) ===");
+        HttpHelper http = new HttpHelper();
+        searchService = new SearchService(new WikidataClient(http), new OpenLibraryClient(http));
+        System.out.println("=== EscapeHub ===");
         System.out.println("Φορτώθηκαν " + missions.all().size() + " αποστολές.");
+// 4. Πώς θέλει να παίξει ο χρήστης;
+        System.out.println();
+        System.out.println("1. Παιχνίδι στον browser (http://localhost:8080)");
+        System.out.println("2. Παιχνίδι στην κονσόλα");
+        if (ask("Επιλογή").equals("1")) {
+            runWebServer();
+            return;
+        }
         boolean running = true;
         while (running) {
             if (currentUser == null) {
@@ -47,6 +54,23 @@ public class Main {
             }
         }
         System.out.println("Αντίο!");
+    }
+    // ---------------- Browser ----------------
+    private static void runWebServer() {
+        WebServer web = new WebServer(data, store, missions, userService, teamService, gameService, searchService);
+        try {
+            web.start(8080);
+        } catch (java.io.IOException e) {
+            System.out.println("Δεν ξεκίνησε ο server: " + e.getMessage());
+            System.out.println("Μήπως τρέχει ήδη το πρόγραμμα; Κλείσε το άλλο (κόκκινο τετράγωνο) και " + "ξαναπροσπάθησε.");
+            return;
+        }
+        System.out.println();
+        System.out.println("Ο server τρέχει. Άνοιξε στον browser: http://localhost:8080");
+        System.out.println("Για δεύτερο παίκτη: άλλος browser ή παράθυρο ανώνυμης περιήγησης.");
+        System.out.println("Πάτα Enter εδώ για να σταματήσει.");
+        in.nextLine();
+        System.exit(0);
     }
     // ---------------- Μενού χωρίς σύνδεση ----------------
     private static boolean guestMenu() {
@@ -92,7 +116,7 @@ public class Main {
         System.out.println("2. Συμμετοχή σε ομάδα με κωδικό");
         System.out.println("3. Οι ομάδες μου");
         System.out.println("4. Παίξε αποστολή");
-        System.out.println("5. Αναζήτηση βιβλίου στο Open Library");
+        System.out.println("5. Αναζήτηση σε Wikidata / Open Library");
         System.out.println("9. Αποσύνδεση (για να μπει άλλο μέλος)");
         String choice = ask("Επιλογή");
         try {
@@ -109,7 +133,7 @@ public class Main {
                 }
                 case "3" -> showMyTeams();
                 case "4" -> chooseAndPlay();
-                case "5" -> searchBooks();
+                case "5" -> searchMenu();
                 case "9" -> {
                     currentUser = null;
                     System.out.println("Αποσυνδέθηκες.");
@@ -149,7 +173,7 @@ public class Main {
     private static void playLoop(GameSession session, Mission mission) {
         while (true) {
             showBoard(session, mission);
-            System.out.println("Γράψε τον αριθμό γρίφου για να απαντήσεις, Η = ημερολόγιο, Π = πρόοδος, Α = αναζήτηση βιβλίου, 0 = πίσω");
+            System.out.println("Γράψε τον αριθμό γρίφου για να απαντήσεις, Η = ημερολόγιο, Π = πρόοδος, Α = αναζήτηση, 0 = πίσω");
                     String choice = ask("Επιλογή").toUpperCase();
             if (choice.equals("0")) {
                 return;
@@ -158,7 +182,7 @@ public class Main {
             } else if (choice.equals("Π") || choice.equals("P")) {
                 System.out.println(ProgressReport.of(session, mission));
             } else if (choice.equals("Α") || choice.equals("A")) {
-                searchBooks();
+                searchMenu();
             } else {
                 Puzzle puzzle = puzzleByNumber(mission, choice);
                 if (puzzle == null) {
@@ -194,7 +218,8 @@ public class Main {
         System.out.println(puzzle.getQuestion());
         String answer;
         if (puzzle instanceof SequencePuzzle seq) {
-            System.out.println("Πρόοδος σειράς: " + session.getSequenceProgress(puzzle.getId()) + "/" + seq.getSteps().size());
+            System.out.println("Πρόοδος σειράς: " + session.getSequenceProgress(puzzle.getId()) + "/" +
+                    seq.getSteps().size());
             List<String> options = puzzle.options();
             for (int i = 0; i < options.size(); i++) {
                 System.out.println(" " + (i + 1) + ") " + options.get(i));
@@ -202,13 +227,16 @@ public class Main {
             int n = askNumber("Ποιο είναι το επόμενο γεγονός", options.size());
             answer = options.get(n - 1);
         } else if (puzzle instanceof CollaborativePuzzle col) {
-            System.out.println("Δίσκοι που έχουν γυρίσει: " + session.getContributions(puzzle.getId()).keySet());
-            int part = askNumber("Ποιον δίσκο γυρίζεις (1-" + col.getParts().size() + ")", col.getParts().size());
+            System.out.println("Δίσκοι που έχουν γυρίσει: " +
+                    session.getContributions(puzzle.getId()).keySet());
+            int part = askNumber("Ποιον δίσκο γυρίζεις (1-" + col.getParts().size() + ")",
+                    col.getParts().size());
             answer = part + " " + ask("Τιμή");
         } else {
             answer = ask("Απάντηση");
         }
-        AnswerResult result = gameService.answer(session, mission, puzzle.getId(), currentUser.getUsername(), answer);
+        AnswerResult result = gameService.answer(session, mission, puzzle.getId(), currentUser.getUsername(),
+                answer);
         save();
         System.out.println(">> " + result.getMessage());
         if (result.getOutcome() == AnswerResult.Outcome.SOLVED && puzzle.getRewardEvidence() != null) {
@@ -223,19 +251,24 @@ public class Main {
         }
         for (FoundEvidence f : session.getFoundEvidence()) {
             Evidence ev = mission.getEvidence(f.getEvidenceId());
-            System.out.println("- " + ev.getTitle() + ": " + ev.getText() + " [βρέθηκε από " + f.getFoundBy() + "]");
+            System.out.println("- " + ev.getTitle() + ": " + ev.getText() + " [βρέθηκε από " + f.getFoundBy()
+                    + "]");
         }
     }
     // ---------------- Αναζήτηση ----------------
-    private static void searchBooks() {
+    private static void searchMenu() {
+        System.out.println("1. Αναζήτηση προσώπου στο Wikidata");
+        System.out.println("2. Αναζήτηση βιβλίου στο Open Library");
+        System.out.println("3. Βιβλίο → συγγραφέας → στοιχεία από Wikidata (και οι δύο πηγές)");
+        String choice = ask("Επιλογή");
         try {
-            List<Book> books = openLibrary.search(ask("Τίτλος βιβλίου"));
-            if (books.isEmpty()) {
-                System.out.println(" Δεν βρέθηκε βιβλίο.");
-            }
-            for (Book b : books) {
-                System.out.println(" " + b);
-            }
+            List<String> lines = switch (choice) {
+                case "1" -> searchService.person(ask("Όνομα"));
+                case "2" -> searchService.books(ask("Τίτλος"));
+                case "3" -> searchService.authorOfBook(ask("Τίτλος"));
+                default -> List.of("Άγνωστη επιλογή.");
+            };
+            lines.forEach(line -> System.out.println(" " + line));
         } catch (ExternalApiException e) {
             System.out.println("Η αναζήτηση απέτυχε: " + e.getMessage());
             System.out.println("Το παιχνίδι συνεχίζει κανονικά. Δοκίμασε ξανά σε λίγο.");
