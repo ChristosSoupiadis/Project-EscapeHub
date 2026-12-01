@@ -83,8 +83,7 @@ public class WebServer {
             }
         } catch (RuntimeException e) {
 // ένα λάθος σε ένα αίτημα δεν πρέπει να ρίξει όλο τον server
-            send(ex, 500, HtmlPage.page("Σφάλμα", null, "Σφάλμα: " + e.getMessage(), "<a
-                    href=\"/\">Αρχική</a>"));
+            send(ex, 500, HtmlPage.page("Σφάλμα", null, "Σφάλμα: " + e.getMessage(), "<a href=\"/\">Αρχική</a>"));
         } finally {
             ex.close();
         }
@@ -120,8 +119,7 @@ public class WebServer {
         random.nextBytes(bytes);
         String sid = HexFormat.of().formatHex(bytes); // τυχαίο, δεν μαντεύεται
         loggedIn.put(sid, user.getUsername());
-// HttpOnly: το JavaScript δεν διαβάζει το cookie. SameSite=Lax: άλλο site δεν στέλνει φόρμες με το
-        cookie μας.
+// HttpOnly: το JavaScript δεν διαβάζει το cookie. SameSite=Lax: άλλο site δεν στέλνει φόρμες με τοcookie μας.
         ex.getResponseHeaders().add("Set-Cookie", "SID=" + sid + "; Path=/; HttpOnly; SameSite=Lax");
         redirect(ex, "/");
     }
@@ -277,13 +275,11 @@ required>
         }
         for (FoundEvidence f : session.getFoundEvidence()) {
             Evidence ev = mission.getEvidence(f.getEvidenceId());
-            sb.append("<p><b>").append(HtmlPage.esc(ev.getTitle())).append("</b>:
-                    ").append(HtmlPage.esc(ev.getText()))
+            sb.append("<p><b>").append(HtmlPage.esc(ev.getTitle())).append("</b>: ").append(HtmlPage.esc(ev.getText()))
                             .append(" <span class=\"tag\">(").append(HtmlPage.esc(f.getFoundBy())).append(")</span></p>");
         }
         sb.append("</div>").append(searchForm()).append("</div></div>");
-        sb.append("<p><a href=\"\">↻ Ανανέωση</a> (για να δεις τι έκαναν τα άλλα μέλη) · <a
-                href=\"/\">Αρχική</a></p>");
+        sb.append("<p><a href=\"\">↻ Ανανέωση</a> (για να δεις τι έκαναν τα άλλα μέλη) · <a href=\"/\">Αρχική</a></p>");
         send(ex, 200, HtmlPage.page(mission.getTitle(), user, query.get("msg"), sb.toString()));
     }
     /** Η κάρτα ενός γρίφου: ανάλογα με την κατάσταση και τον τύπο του. */
@@ -310,13 +306,11 @@ required>
                 + "<input type=\"hidden\" name=\"mission\" value=\"" + HtmlPage.esc(mission.getId()) + "\">"
                 + "<input type=\"hidden\" name=\"puzzle\" value=\"" + HtmlPage.esc(pz.getId()) + "\">";
         if (pz instanceof SequencePuzzle seq) {
-            sb.append("<p class=\"tag\">Σωστά βήματα μέχρι τώρα:
-                    ").append(session.getSequenceProgress(pz.getId()))
+            sb.append("<p class=\"tag\">Σωστά βήματα μέχρι τώρα: ").append(session.getSequenceProgress(pz.getId()))
                             .append("/").append(seq.getSteps().size()).append(". Πάτα το επόμενο γεγονός:</p>");
             for (String option : pz.options()) {
                 sb.append("<form method=\"post\" action=\"/answer\" style=\"display:inline\">").append(hidden)
-                        .append("<input type=\"hidden\" name=\"answer\"
-                                value=\"").append(HtmlPage.esc(option)).append("\">")
+                        .append("<input type=\"hidden\" name=\"answer\" value=\"").append(HtmlPage.esc(option)).append("\">")
                         .append("<button class=\"small\">").append(HtmlPage.esc(option)).append("</button></form>");
             }
         } else if (pz instanceof CollaborativePuzzle col) {
@@ -327,17 +321,14 @@ required>
                 sb.append("<li>Κομμάτι ").append(i).append(": ")
                         .append(who == null ? "κενό" : "✓ από " + HtmlPage.esc(who)).append("</li>");
             }
-            sb.append("</ul><form method=\"post\" action=\"/answer\">").append(hidden).append("<select
-                    name=\"part\">");
+            sb.append("</ul><form method=\"post\" action=\"/answer\">").append(hidden).append("<select name=\"part\">");
             for (int i = 1; i <= col.getParts().size(); i++) {
                 sb.append("<option value=\"").append(i).append("\">Κομμάτι ").append(i).append("</option>");
             }
-            sb.append("</select> <input name=\"answer\" placeholder=\"Τιμή\" required> <button>Στείλε</button>
-                    </form>");
+            sb.append("</select> <input name=\"answer\" placeholder=\"Τιμή\" required> <button>Στείλε</button> </form>");
         } else {
             sb.append("<form method=\"post\" action=\"/answer\">").append(hidden)
-                    .append("<input name=\"answer\" placeholder=\"Απάντηση\" maxlength=\"200\" required>
-                            <button>Στείλε</button></form>");
+                    .append("<input name=\"answer\" placeholder=\"Απάντηση\" maxlength=\"200\" required> <button>Στείλε</button></form>");
         }
         sb.append("</div>");
         return sb.toString();
