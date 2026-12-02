@@ -24,3 +24,7 @@ PUZZLE|EXTERNAL_DATA|lm-wife|portrait|Ποια είναι;|Ψάξε τον Edgar
 PUZZLE|TEXT|lm-bird|diary|Ποιο πουλί;|«Quoth the Raven…». Ποιο πουλί μιλάει στο ποίημα; (στα ελληνικά)|-|lm-bird|no|κοράκι|-
 
 PUZZLE|TEXT|lm-final|-|Η λέξη|Ποια λέξη επαναλαμβάνει το κοράκι;|lm-poet, lm-wife, lm-bird|lm-found|yes|Nevermore|-
+HINT|lm-poet|Γράψε στην αναζήτηση βιβλίου «The Raven».
+HINT|lm-wife|Ψάξε «Edgar Allan Poe» και κοίτα τη γραμμή «σύζυγος».
+HINT|lm-bird|Raven στα ελληνικά.
+HINT|lm-final|Είναι μία αγγλική λέξη που σημαίνει «ποτέ πια».
