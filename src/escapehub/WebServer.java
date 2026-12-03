@@ -64,6 +64,8 @@ public class WebServer {
                     case "/team/create" -> requireUser(ex, user, () -> createTeam(ex, user, form));
                     case "/team/join" -> requireUser(ex, user, () -> joinTeam(ex, user, form));
                     case "/answer" -> requireUser(ex, user, () -> answer(ex, user, form));
+                    case "/hint" -> requireUser(ex, user, () -> hint(ex, user, form)); // εβδ. 4
+                    case "/restart" -> requireUser(ex, user, () -> restart(ex, user, form)); // εβδ. 4
                     default -> send(ex, 404, "Δεν βρέθηκε");
                 }
             } else {
@@ -77,6 +79,7 @@ public class WebServer {
                     }
                     case "/play" -> requireUser(ex, user, () -> playPage(ex, user, query));
                     case "/search" -> requireUser(ex, user, () -> searchPage(ex, user, query));
+                    case "/leaderboard" -> requireUser(ex, user, () -> leaderboardPage(ex, user)); // εβδ. 4
                     default -> send(ex, 404, HtmlPage.page("Δεν βρέθηκε", user, null,
                             "<div class=\"card\">Η σελίδα δεν υπάρχει. <a href=\"/\">Αρχική</a></div>"));
                 }
@@ -151,29 +154,59 @@ public class WebServer {
             redirect(ex, "/?msg=" + enc(e.getMessage()));
         }
     }
-// ---------------- Παιχνίδι ----------------
-private void answer(HttpExchange ex, String user, FormData form) throws IOException {
-    Team team = data.getTeams().get(form.get("team"));
-    Mission mission = missions.get(form.get("mission"));
-    String back = "/play?team=" + enc(form.get("team")) + "&mission=" + enc(form.get("mission"));
-    if (team == null || mission == null || !team.isMember(user)) {
-        redirect(ex, "/?msg=" + enc("Δεν έχεις πρόσβαση σε αυτή την αποστολή."));
-        return;
+    // ---------------- Παιχνίδι ----------------
+    private void answer(HttpExchange ex, String user, FormData form) throws IOException {
+        Team team = data.getTeams().get(form.get("team"));
+        Mission mission = missions.get(form.get("mission"));
+        String back = "/play?team=" + enc(form.get("team")) + "&mission=" + enc(form.get("mission"));
+        if (team == null || mission == null || !team.isMember(user)) {
+            redirect(ex, "/?msg=" + enc("Δεν έχεις πρόσβαση σε αυτή την αποστολή."));
+            return;
+        }
+        GameSession session = gameService.startOrResume(team, mission, user);
+        String answer = form.get("answer");
+        if (!form.get("part").isEmpty()) {
+            answer = form.get("part") + " " + answer; // γρίφος συνεργασίας: "1 Shelley"
+        }
+        AnswerResult result = gameService.answer(session, mission, form.get("puzzle"), user, answer);
+        store.save(data);
+        String msg = result.getMessage();
+        Puzzle puzzle = mission.getPuzzle(form.get("puzzle"));
+        if (result.getOutcome() == AnswerResult.Outcome.SOLVED && puzzle.getRewardEvidence() != null) {
+            msg += " Νέο στοιχείο: " + mission.getEvidence(puzzle.getRewardEvidence()).getTitle();
+        }
+        redirect(ex, back + "&msg=" + enc(msg));
     }
-    GameSession session = gameService.startOrResume(team, mission, user);
-    String answer = form.get("answer");
-    if (!form.get("part").isEmpty()) {
-        answer = form.get("part") + " " + answer; // γρίφος συνεργασίας: "1 Shelley"
+    // ---------------- Υποδείξεις και επανεκκίνηση (εβδ. 4) ----------------
+    private void hint(HttpExchange ex, String user, FormData form) throws IOException {
+        Team team = data.getTeams().get(form.get("team"));
+        Mission mission = missions.get(form.get("mission"));
+        String back = "/play?team=" + enc(form.get("team")) + "&mission=" + enc(form.get("mission"));
+        if (team == null || mission == null || !team.isMember(user)) {
+            redirect(ex, "/?msg=" + enc("Δεν έχεις πρόσβαση σε αυτή την αποστολή."));
+            return;
+        }
+        GameSession session = gameService.startOrResume(team, mission, user);
+        String msg = gameService.useHint(session, mission, form.get("puzzle"));
+        store.save(data);
+        redirect(ex, back + "&msg=" + enc(msg));
     }
-    AnswerResult result = gameService.answer(session, mission, form.get("puzzle"), user, answer);
-    store.save(data);
-    String msg = result.getMessage();
-    Puzzle puzzle = mission.getPuzzle(form.get("puzzle"));
-    if (result.getOutcome() == AnswerResult.Outcome.SOLVED && puzzle.getRewardEvidence() != null) {
-        msg += " Νέο στοιχείο: " + mission.getEvidence(puzzle.getRewardEvidence()).getTitle();
+    private void restart(HttpExchange ex, String user, FormData form) throws IOException {
+        Team team = data.getTeams().get(form.get("team"));
+        Mission mission = missions.get(form.get("mission"));
+        String back = "/play?team=" + enc(form.get("team")) + "&mission=" + enc(form.get("mission"));
+        if (team == null || mission == null || !team.isMember(user)) {
+            redirect(ex, "/?msg=" + enc("Δεν έχεις πρόσβαση σε αυτή την αποστολή."));
+            return;
+        }
+        try {
+            gameService.restart(team, mission, user);
+            store.save(data);
+            redirect(ex, back + "&msg=" + enc("Η αποστολή ξεκίνησε από την αρχή."));
+        } catch (IllegalStateException e) {
+            redirect(ex, back + "&msg=" + enc(e.getMessage()));
+        }
     }
-    redirect(ex, back + "&msg=" + enc(msg));
-}
     // ---------------- Σελίδες ----------------
     private String loginPage(String msg) {
         String body = """
@@ -182,7 +215,7 @@ private void answer(HttpExchange ex, String user, FormData form) throws IOExcept
 <form method="post" action="/login">
 <p><input name="username" placeholder="Όνομα χρήστη" required></p>
 <p><input name="password" type="password" placeholder="Κωδικός" required></p>
-<button>Σύνδεση</button></form></div>
+                <button>Σύνδεση</button></form></div>
 <div class="card"><h2>Εγγραφή</h2>
 <form method="post" action="/register">
 <p><input name="username" placeholder="Όνομα (λατινικά, 3-30)" required></p>
@@ -223,12 +256,13 @@ private void answer(HttpExchange ex, String user, FormData form) throws IOExcept
 required>
 <button>Δημιουργία</button></form></div>
 <div class="card"><h3>Συμμετοχή με κωδικό</h3>
-                <form method="post" action="/team/join"><input name="code" placeholder="π.χ. DVQMAJ"
+<form method="post" action="/team/join"><input name="code" placeholder="π.χ. DVQMAJ"
 required>
 <button>Συμμετοχή</button></form></div>
 </div>
 """);
         sb.append(searchForm());
+        sb.append("<p><a href=\"/leaderboard\">🏆 Κατάταξη ομάδων</a></p>"); // εβδ. 4
         return HtmlPage.page("Αρχική", user, msg, sb.toString());
     }
     private void playPage(HttpExchange ex, String user, FormData query) throws IOException {
@@ -279,7 +313,15 @@ required>
                             .append(" <span class=\"tag\">(").append(HtmlPage.esc(f.getFoundBy())).append(")</span></p>");
         }
         sb.append("</div>").append(searchForm()).append("</div></div>");
-        sb.append("<p><a href=\"\">↻ Ανανέωση</a> (για να δεις τι έκαναν τα άλλα μέλη) · <a href=\"/\">Αρχική</a></p>");
+        sb.append("<p><a href=\"\">↻ Ανανέωση</a> (για να δεις τι έκαναν τα άλλα μέλη) · <a href=\"/\">Αρχική</a>")
+                .append(" · <a href=\"/leaderboard\">🏆 Κατάταξη</a></p>");
+// εβδ. 4: επανεκκίνηση, μόνο για τον δημιουργό της ομάδας
+        if (team.isOwner(user)) {
+            sb.append("<form method=\"post\" action=\"/restart\" onsubmit=\"return confirm('Σίγουρα; Θα χαθεί η πρόοδος όλης της ομάδας.')\">")
+                    .append("<input type=\"hidden\" name=\"team\" value=\"").append(HtmlPage.esc(team.getInviteCode())).append("\">")
+                    .append("<input type=\"hidden\" name=\"mission\" value=\"").append(HtmlPage.esc(mission.getId())).append("\">")
+                    .append("<button class=\"small\">Ξεκίνα την αποστολή από την αρχή</button></form>");
+        }
         send(ex, 200, HtmlPage.page(mission.getTitle(), user, query.get("msg"), sb.toString()));
     }
     /** Η κάρτα ενός γρίφου: ανάλογα με την κατάσταση και τον τύπο του. */
@@ -330,8 +372,39 @@ required>
             sb.append("<form method=\"post\" action=\"/answer\">").append(hidden)
                     .append("<input name=\"answer\" placeholder=\"Απάντηση\" maxlength=\"200\" required> <button>Στείλε</button></form>");
         }
+// εβδ. 4: υπόδειξη. Αν την έχει ήδη δει η ομάδα, φαίνεται, αλλιώς κουμπί.
+        String hintText = mission.getHint(pz.getId());
+        if (hintText != null && session.hasUsedHint(pz.getId())) {
+            sb.append("<p class=\"tag\">💡 ").append(HtmlPage.esc(hintText)).append("</p>");
+        } else if (hintText != null) {
+            sb.append("<form method=\"post\" action=\"/hint\">").append(hidden)
+                    .append("<button class=\"small\">💡 Υπόδειξη (+")
+                    .append(ProgressReport.time(ProgressReport.HINT_PENALTY_SECONDS)).append(")</button></form>");
+        }
         sb.append("</div>");
         return sb.toString();
+    }
+    /** Κατάταξη ομάδων για κάθε αποστολή (εβδ. 4). */
+    private void leaderboardPage(HttpExchange ex, String user) throws IOException {
+        StringBuilder sb = new StringBuilder("<h1>🏆 Κατάταξη</h1>");
+        for (Mission m : missions.all()) {
+            sb.append("<div class=\"card\"><h2>").append(HtmlPage.esc(m.getTitle())).append("</h2>");
+            List<LeaderboardEntry> entries = Leaderboard.forMission(data, m);
+            if (entries.isEmpty()) {
+                sb.append("<p class=\"tag\">Καμία ομάδα δεν την έχει ολοκληρώσει ακόμα.</p></div>");
+                continue;
+            }
+            sb.append("<table cellpadding=\"6\"><tr><th>#</th><th>Ομάδα</th><th>Χρόνος (με ποινές)</th> <th>Λάθη</th></tr>");
+            int place = 1;
+            for (LeaderboardEntry e : entries) {
+                sb.append("<tr><td>").append(place++).append("</td> <td>").append(HtmlPage.esc(e.getTeamName()))
+                        .append("</td><td>").append(e.getTimeText()).append("</td><td>").append(e.getWrongAnswers())
+                        .append("</td></tr>");
+            }
+            sb.append("</table></div>");
+        }
+        sb.append("<p><a href=\"/\">Αρχική</a></p>");
+        send(ex, 200, HtmlPage.page("Κατάταξη", user, null, sb.toString()));
     }
     private String searchForm() {
         return """
