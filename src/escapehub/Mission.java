@@ -3,6 +3,7 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.HashMap;
 /**
  * Μια αποστολή, όπως διαβάστηκε από αρχείο κειμένου.
  * Περιέχει διαδρομές, στοιχεία (evidence) και γρίφους.
@@ -16,6 +17,7 @@ public class Mission {
     private final Map<String, MissionPath> paths = new LinkedHashMap<>();
     private final Map<String, Evidence> evidence = new LinkedHashMap<>();
     private final List<Puzzle> puzzles = new ArrayList<>();
+    private final Map<String, String> hints = new HashMap<>();
     public Mission(String id, String title, String description, int penaltySeconds) {
         this.id = id;
         this.title = title;
@@ -37,6 +39,21 @@ public class Mission {
     public void addPuzzle(Puzzle p) {
         puzzles.add(p);
     }
+
+ public void addHint(String puzzleId, String text) {
+    if (hints.containsKey(puzzleId)) {
+        throw new IllegalStateException("Διπλή υπόδειξη: " + puzzleId);
+    }
+    hints.put(puzzleId, text);
+}
+
+public String getHint(String puzzleId) {
+    return hints.get(puzzleId);
+}
+
+public List<String> getHintPuzzleIds() {
+    return new ArrayList<>(hints.keySet());
+}
     public Puzzle getPuzzle(String puzzleId) {
         for (Puzzle p : puzzles) {
             if (p.getId().equals(puzzleId)) {
