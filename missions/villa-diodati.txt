@@ -34,3 +34,9 @@ PUZZLE|EXTERNAL_DATA|portrait-spouse|portrait|Ο σύζυγος|Ποιος ήτ�
 PUZZLE|SEQUENCE|letter-sequence|letter|Η σειρά των γεγονότων|Η επιστολή είναι σκισμένη. Βάλε τα γεγονότα της συνάντησης στη σωστή σειρά, ένα-ένα.|-|ev-meeting|no|Άφιξη στη Γενεύη, Ο Byron νοικιάζει τη Villa Diodati, Καταιγίδες κρατούν την παρέα μέσα, Ο Byron προτείνει ιστορίες φαντασμάτων, Γεννιέται η ιδέα του Frankenstein|-
 
 PUZZLE|COLLABORATIVE|archive-final|-|Το κλειδωμένο αρχείο|Η κλειδαριά έχει δύο δίσκους. Δίσκος 1: το επώνυμο της συγγραφέα. Δίσκος 2: το έτος της συνάντησης. Κάθε δίσκο τον γυρίζει διαφορετικό μέλος.|ev-author-born, ev-spouse, ev-meeting|ev-archive|yes|Shelley, 1816|2
+HINT|book-author|Γράψε στην αναζήτηση βιβλίου μόνο «Modern Prometheus» και κοίτα τον συγγραφέα.
+HINT|book-author-born|Στο Wikidata κοίτα τη γραμμή «γέννηση». Θέλουμε μόνο το έτος.
+HINT|portrait-person|Η κόρη έχει το ίδιο μικρό όνομα με τη μητέρα της.
+HINT|portrait-spouse|Στο Wikidata κοίτα τη γραμμή «σύζυγος». Ήταν κι αυτός ποιητής.
+HINT|letter-sequence|Πρώτα έρχεται το ταξίδι, μετά η βίλα, μετά ο καιρός.
+HINT|archive-final|Το επώνυμο το έχετε ήδη. Το έτος είναι γραμμένο στο στοιχείο «Η συνάντηση».
