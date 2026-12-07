@@ -142,7 +142,10 @@ public class MissionLoader {
                                 createPuzzle(f)
                         );
                     }
-
+                    case "HINT" -> {
+                         need(f, 3);
+                         requireMission(mission).addHint(f[1].trim(), f[2]);
+                    }
                     default -> throw new IllegalStateException(
                             "άγνωστη εγγραφή '" + f[0] + "'"
                     );
