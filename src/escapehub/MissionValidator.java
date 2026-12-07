@@ -32,23 +32,19 @@ public class MissionValidator {
                 errors.add(where + "διπλό id");
             }
 
-            if (p.getPathId() != null
-                    && m.getPath(p.getPathId()) == null) {
-                errors.add(where + "άγνωστη διαδρομή "
-                        + p.getPathId());
+            if (p.getPathId() != null && m.getPath(p.getPathId()) == null) {
+                errors.add(where + "άγνωστη διαδρομή " + p.getPathId());
             }
 
             for (String req : p.getRequires()) {
                 if (m.getEvidence(req) == null) {
-                    errors.add(where + "απαιτεί άγνωστο στοιχείο "
-                            + req);
+                    errors.add(where + "απαιτεί άγνωστο στοιχείο " + req);
                 }
             }
 
             if (p.getRewardEvidence() != null
                     && m.getEvidence(p.getRewardEvidence()) == null) {
-                errors.add(where + "δίνει άγνωστο στοιχείο "
-                        + p.getRewardEvidence());
+                errors.add(where + "δίνει άγνωστο στοιχείο " + p.getRewardEvidence());
             }
 
             if (p.isFinalStep()) {
@@ -58,35 +54,40 @@ public class MissionValidator {
             checkType(p, where, errors);
         }
 
+        // εβδ. 4: κάθε υπόδειξη πρέπει να αφορά γρίφο που υπάρχει
+        for (String puzzleId : m.getHintPuzzleIds()) {
+            if (m.getPuzzle(puzzleId) == null) {
+                errors.add("υπόδειξη για άγνωστο γρίφο " + puzzleId);
+            }
+        }
+
         if (finals != 1) {
-            errors.add("πρέπει να υπάρχει ακριβώς ένας τελικός γρίφος "
-                    + "(βρέθηκαν " + finals + ")");
+            errors.add(
+                    "πρέπει να υπάρχει ακριβώς ένας τελικός γρίφος (βρέθηκαν "
+                            + finals + ")"
+            );
         }
 
         if (!errors.isEmpty()) {
             throw new IllegalStateException(
-                    "Αποστολή " + m.getId() + ":\n - "
-                            + String.join("\n - ", errors));
+                    "Αποστολή " + m.getId() + ":\n - " + String.join("\n - ", errors)
+            );
         }
     }
 
     /** Έλεγχοι που εξαρτώνται από τον τύπο του γρίφου. */
     private static void checkType(
-            Puzzle p,
-            String where,
-            List<String> errors) {
+            Puzzle p, String where, List<String> errors) {
 
         if (p instanceof ExternalDataPuzzle ext) {
 
             if (ext.getAcceptedAnswers().isEmpty()) {
-                errors.add(where
-                        + "δεν έχει αποδεκτές απαντήσεις (snapshot)");
+                errors.add(where + "δεν έχει αποδεκτές απαντήσεις (snapshot)");
             }
 
             if (!ext.getSource().equals("wikidata")
                     && !ext.getSource().equals("openlibrary")) {
-                errors.add(where + "άγνωστη πηγή "
-                        + ext.getSource());
+                errors.add(where + "άγνωστη πηγή " + ext.getSource());
             }
 
         } else if (p instanceof TextPuzzle text) {
@@ -107,22 +108,20 @@ public class MissionValidator {
             Collections.sort(sorted);
 
             if (sorted.equals(steps)) {
-                errors.add(where
-                        + "η σωστή σειρά είναι ίδια με την αλφαβητική "
-                        + "(ο γρίφος θα λυνόταν μόνος του)");
+                errors.add(
+                        where + "η σωστή σειρά είναι ίδια με την αλφαβητική "
+                                + "(ο γρίφος θα λυνόταν μόνος του)"
+                );
             }
 
         } else if (p instanceof CollaborativePuzzle col) {
 
             if (col.getRequiredContributors() < 2) {
-                errors.add(where
-                        + "η συνεργασία θέλει τουλάχιστον 2 μέλη");
+                errors.add(where + "η συνεργασία θέλει τουλάχιστον 2 μέλη");
             }
 
-            if (col.getParts().size()
-                    < col.getRequiredContributors()) {
-                errors.add(where
-                        + "λιγότερα κομμάτια από τα απαιτούμενα μέλη");
+            if (col.getParts().size() < col.getRequiredContributors()) {
+                errors.add(where + "λιγότερα κομμάτια από τα απαιτούμενα μέλη");
             }
         }
     }
