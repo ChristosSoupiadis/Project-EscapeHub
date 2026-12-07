@@ -10,21 +10,12 @@ EVIDENCE|dr-country|Η χώρα|Η Τρανσυλβανία βρίσκεται �
 EVIDENCE|dr-wife|Η σύζυγος|Η γυναίκα της φωτογραφίας είναι η Florence Balcombe.
 EVIDENCE|dr-story|Η ιστορία|Το ημερολόγιο ακολουθεί το ταξίδι του Jonathan Harker.
 EVIDENCE|dr-open|Το κουτί άνοιξε|Μέσα βρίσκεται η πρώτη έκδοση του 1897.
-PUZZLE|EXTERNAL_DATA|dr-author|journal|Ποιος το έγραψε;|Ψάξε στο Open Library το βιβλίο «Dracula». Ποιος είναι
-ο συγγραφέας;|-|dr-author|no|Bram Stoker, Abraham Stoker, Stoker|openlibrary
-PUZZLE|EXTERNAL_DATA|dr-born|journal|Πότε γεννήθηκε;|Ψάξε τον συγγραφέα στο Wikidata. Ποιο έτος γεννήθηκε;|dr
-author|dr-born|no|1847|wikidata
-PUZZLE|TEXT|dr-country|map|Πού είναι σήμερα;|Σε ποια χώρα ανήκει σήμερα η Τρανσυλβανία;|-|dr-country|no|
-Ρουμανία, Romania|
-PUZZLE|EXTERNAL_DATA|dr-wife|photo|Η νύφη|Ψάξε στο Wikidata τον συγγραφέα του «Dracula». Ποια ήταν η σύζυγός
-του;|dr-author|dr-wife|no|Florence Balcombe, Florence Stoker, Florence Anne Lemon Balcombe, Florence|wikidata
-PUZZLE|SEQUENCE|dr-story|journal|Οι σελίδες του ημερολογίου|Οι σελίδες σκόρπισαν. Βάλε τα γεγονότα του βιβλίου
-στη σωστή σειρά, ένα-ένα.|-|dr-story|no|Ο Harker ταξιδεύει στην Τρανσυλβανία, Ο Harker γίνεται αιχμάλωτος στο
-κάστρο, Ο Dracula ταξιδεύει με πλοίο στην Αγγλία, Η Lucy αρρωσταίνει, Η ομάδα του Van Helsing κυνηγά τον
-Dracula|
-PUZZLE|COLLABORATIVE|dr-final|-|Το κουτί με τους δύο δίσκους|Δίσκος 1: η χώρα της Τρανσυλβανίας (στα
-ελληνικά). Δίσκος 2: το έτος γέννησης του συγγραφέα. Κάθε δίσκο τον γυρίζει διαφορετικό μέλος.|dr-born, dr
-country, dr-wife, dr-story|dr-open|yes|Ρουμανία, 1847|2
+PUZZLE|EXTERNAL_DATA|dr-author|journal|Ποιος το έγραψε;|Ψάξε στο Open Library το βιβλίο «Dracula». Ποιος είναι ο συγγραφέας;|-|dr-author|no|Bram Stoker, Abraham Stoker, Stoker|openlibrary
+PUZZLE|EXTERNAL_DATA|dr-born|journal|Πότε γεννήθηκε;|Ψάξε τον συγγραφέα στο Wikidata. Ποιο έτος γεννήθηκε;|dr-author|dr-born|no|1847|wikidata
+PUZZLE|TEXT|dr-country|map|Πού είναι σήμερα;|Σε ποια χώρα ανήκει σήμερα η Τρανσυλβανία;|-|dr-country|no|Ρουμανία, Romania|
+PUZZLE|EXTERNAL_DATA|dr-wife|photo|Η νύφη|Ψάξε στο Wikidata τον συγγραφέα του «Dracula». Ποια ήταν η σύζυγός του;|-|dr-wife|no|Florence Balcombe, Florence Stoker, Florence Anne Lemon Balcombe, Florence|wikidata
+PUZZLE|SEQUENCE|dr-story|journal|Οι σελίδες του ημερολογίου|Οι σελίδες σκόρπισαν. Βάλε τα γεγονότα του βιβλίου στη σωστή σειρά, ένα-ένα.|dr-story|no|Ο Harker ταξιδεύει στην Τρανσυλβανία, ο Harker γίνεται αιχμάλωτος στο κάστρο, Ο Dracula ταξιδεύει με πλοίο στην Αγγλία, Η Lucy αρρωσταίνει, Η ομάδα του Van Helsing κυνηγά τον Dracula|
+PUZZLE|COLLABORATIVE|dr-final|-|Το κουτί με τους δύο δίσκους|Δίσκος 1: η χώρα της Τρανσυλβανίας (στα ελληνικά). Δίσκος 2: το έτος γέννησης του συγγραφέα. Κάθε δίσκος τον γυρίζει διαφορετικό μέλος.|dr-born, dr-country, dr-wife, dr-story|dr-open|yes|Ρουμανία, 1847|2
 HINT|dr-author|Γράψε στην αναζήτηση βιβλίου μόνο «Dracula».
 HINT|dr-born|Στο Wikidata κοίτα τη γραμμή «γέννηση». Θέλουμε μόνο το έτος.
 HINT|dr-country|Η πρωτεύουσά της είναι το Βουκουρέστι.
