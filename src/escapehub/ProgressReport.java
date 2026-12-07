@@ -1,19 +1,30 @@
 package escapehub;
 
-/** Υπολογίζει την πρόοδο: γρίφοι, ποσοστό, χρόνος και ποινή για λάθη. */
+/**
+ * Υπολογίζει την πρόοδο: γρίφοι, ποσοστό, χρόνος και ποινές.
+ * Ποινή = (λάθη × ποινή της αποστολής) + (υποδείξεις × HINT_PENALTY_SECONDS).
+ */
 public class ProgressReport {
+
+    /** Πόσα δευτερόλεπτα «κοστίζει» κάθε υπόδειξη (εβδ. 4). */
+    public static final int HINT_PENALTY_SECONDS = 120;
 
     private final int solved;
     private final int total;
     private final long elapsedSeconds;
     private final long penaltySeconds;
+    private final int wrongAnswers;
+    private final int hintsUsed;
     private final boolean completed;
 
-    public ProgressReport(int solved, int total, long elapsedSeconds, long penaltySeconds, boolean completed) {
+    public ProgressReport(int solved, int total, long elapsedSeconds, long penaltySeconds,
+                          int wrongAnswers, int hintsUsed, boolean completed) {
         this.solved = solved;
         this.total = total;
         this.elapsedSeconds = elapsedSeconds;
         this.penaltySeconds = penaltySeconds;
+        this.wrongAnswers = wrongAnswers;
+        this.hintsUsed = hintsUsed;
         this.completed = completed;
     }
 
@@ -25,8 +36,10 @@ public class ProgressReport {
     public static ProgressReport calculate(GameSession session, Mission mission, long now) {
         long end = session.isCompleted() ? session.getCompletedAt() : now;
         long elapsed = Math.max(0, (end - session.getStartedAt()) / 1000);
-        long penalty = (long) session.getWrongAnswers() * mission.getPenaltySeconds();
-        return new ProgressReport(session.getSolvedCount(), mission.getPuzzles().size(), elapsed, penalty, session.isCompleted());
+        long penalty = (long) session.getWrongAnswers() * mission.getPenaltySeconds()
+                + (long) session.getHintsUsed() * HINT_PENALTY_SECONDS;
+        return new ProgressReport(session.getSolvedCount(), mission.getPuzzles().size(), elapsed, penalty,
+                session.getWrongAnswers(), session.getHintsUsed(), session.isCompleted());
     }
 
     public int getPercent() {
@@ -41,13 +54,19 @@ public class ProgressReport {
         return penaltySeconds;
     }
 
-    private static String time(long seconds) {
+    public int getHintsUsed() {
+        return hintsUsed;
+    }
+
+    /** Δευτερόλεπτα ως λεπτά:δευτερόλεπτα (public για να τη χρησιμοποιούν και οι σελίδες). */
+    public static String time(long seconds) {
         return String.format("%d:%02d", seconds / 60, seconds % 60);
     }
 
     @Override
     public String toString() {
         return "Πρόοδος: " + solved + "/" + total + " γρίφοι (" + getPercent() + "%)"
+                + "\nΛάθη: " + wrongAnswers + " · Υποδείξεις: " + hintsUsed
                 + "\nΧρόνος: " + time(elapsedSeconds)
                 + " + ποινή " + time(penaltySeconds)
                 + " = " + time(getTotalSeconds())

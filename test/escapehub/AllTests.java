@@ -1,0 +1,145 @@
+package escapehub;
+import java.util.List;
+/**
+ * Όλοι οι έλεγχοι του προγράμματος. ΔΕΝ είναι μέρος του παιχνιδιού:
+ * είναι ξεχωριστό πρόγραμμα που ελέγχει ότι οι κλάσεις κάνουν αυτό που πρέπει.
+ * Τρέχει στο IntelliJ (πράσινο ▶) και αυτόματα στο GitHub (CI) σε κάθε Pull Request.
+ * Αν αποτύχει έστω ένας έλεγχος, τελειώνει με κωδικό 1, οπότε το CI βγάζει ✗.
+ */
+public class AllTests {
+    public static void main(String[] args) {
+        answers();
+        rules();
+        sequence();
+        collaborative();
+        progress();
+        missionFiles();
+        teams();
+        users();
+        System.out.println();
+        System.out.println(Check.summary());
+        if (Check.failed() > 0) {
+            System.exit(1);
+        }
+    }
+    // ---------------- Απαντήσεις ----------------
+    private static void answers() {
+        System.out.println("Απαντήσεις (AnswerNormalizer)");
+        Check.equal("κεφαλαία, τόνοι και κενά", "γενευη", AnswerNormalizer.normalize(" ΓΕΝΕΎΗ "));
+        Check.isTrue("διπλό κενό στη μέση", AnswerNormalizer.matches("Mary shelley", "Mary Shelley"));
+        Check.isTrue("κενή απάντηση δεν ταιριάζει ποτέ", !AnswerNormalizer.matches("", ""));
+        Check.isTrue("λάθος απάντηση", !AnswerNormalizer.matches("Byron", "Shelley"));
+    }
+// ---------------- Κανόνες ξεκλειδώματος ----------------
+    /** Μικρή αποστολή για τα tests: γρίφος 1 δίνει το «κλειδί», ο τελικός το απαιτεί. */
+    private static Mission smallMission() {
+        Mission m = new Mission("test", "Δοκιμή", "Αποστολή για tests", 60);
+        m.addPath(new MissionPath("p", "Διαδρομή", "-"));
+        m.addEvidence(new Evidence("key", "Κλειδί", "Βρήκατε το κλειδί."));
+        m.addEvidence(new Evidence("done", "Τέλος", "Τέλος αποστολής."));
+        m.addPuzzle(new TextPuzzle("first", "p", "Πρώτος", "1+1;", List.of(), "key", false, List.of("2",
+                "δύο")));
+        m.addPuzzle(new TextPuzzle("last", null, "Τελικός", "Χρώμα;", List.of("key"), "done", true,
+                List.of("κόκκινο")));
+        return m;
+    }
+    private static void rules() {
+        System.out.println("Κανόνες (RuleEngine, GameService)");
+        Mission m = smallMission();
+        GameService game = new GameService(new AppData());
+        GameSession s = new GameSession("TEAM01", m.getId(), 0);
+        Check.equal("τελικός κλειδωμένος στην αρχή", PuzzleStatus.LOCKED,
+                RuleEngine.status(m.getPuzzle("last"), s));
+        Check.equal("απάντηση σε κλειδωμένο → LOCKED", AnswerResult.Outcome.LOCKED,
+                game.answer(s, m, "last", "ann", "κόκκινο").getOutcome());
+        Check.equal("λάθος απάντηση → WRONG", AnswerResult.Outcome.WRONG,
+                game.answer(s, m, "first", "ann", "3").getOutcome());
+        Check.equal("το λάθος μετράει", 1, s.getWrongAnswers());
+        Check.equal("σωστή απάντηση → SOLVED", AnswerResult.Outcome.SOLVED,
+                game.answer(s, m, "first", "ann", "Δύο").getOutcome());
+        Check.isTrue("η ομάδα πήρε το κλειδί", s.hasEvidence("key"));
+        Check.equal("ο τελικός άνοιξε", PuzzleStatus.AVAILABLE, RuleEngine.status(m.getPuzzle("last"), s));
+        Check.equal("ξανά απάντηση → ALREADY_SOLVED", AnswerResult.Outcome.ALREADY_SOLVED,
+                game.answer(s, m, "first", "bob", "2").getOutcome());
+        game.answer(s, m, "last", "bob", "κόκκινο");
+        Check.isTrue("ο τελικός ολοκληρώνει την αποστολή", s.isCompleted());
+    }
+    // ---------------- Γρίφος σειράς ----------------
+    private static void sequence() {
+        System.out.println("Γρίφος σειράς (SequencePuzzle)");
+        SequencePuzzle p = new SequencePuzzle("seq", "p", "Σειρά", "-", List.of(), null, false,
+                List.of("Γ", "Α", "Β"));
+        GameSession s = new GameSession("TEAM01", "test", 0);
+        Check.equal("σωστό πρώτο βήμα → PARTIAL", AnswerResult.Outcome.PARTIAL, p.check(s, "ann",
+                "Γ").getOutcome());
+        Check.equal("λάθος βήμα → WRONG", AnswerResult.Outcome.WRONG, p.check(s, "ann", "Β").getOutcome());
+        Check.equal("μετά το λάθος, η σειρά ξεκινά από την αρχή", 0, s.getSequenceProgress("seq"));
+        p.check(s, "ann", "Γ");
+        p.check(s, "bob", "Α");
+        Check.equal("όλα τα βήματα → SOLVED", AnswerResult.Outcome.SOLVED, p.check(s, "ann",
+
+                "Β").getOutcome());
+        Check.isTrue("οι επιλογές δεν δείχνουν τη σωστή σειρά", !p.options().equals(p.getSteps()));
+    }
+    // ---------------- Γρίφος συνεργασίας ----------------
+    private static void collaborative() {
+        System.out.println("Γρίφος συνεργασίας (CollaborativePuzzle)");
+        CollaborativePuzzle p = new CollaborativePuzzle("col", null, "Δίσκοι", "-", List.of(), null, true,
+                List.of("Shelley", "1816"), 2);
+        GameSession s = new GameSession("TEAM01", "test", 0);
+        Check.equal("πρώτο κομμάτι → PARTIAL", AnswerResult.Outcome.PARTIAL, p.check(s, "ann", "1 shelley").getOutcome());
+                Check.equal("ίδιο μέλος δεύτερη φορά → PARTIAL (όχι λύση)", AnswerResult.Outcome.PARTIAL,
+                        p.check(s, "ann", "2 1816").getOutcome());
+        Check.equal("λάθος τιμή → WRONG", AnswerResult.Outcome.WRONG, p.check(s, "bob", "2 1817").getOutcome());
+                Check.equal("άλλο μέλος, σωστή τιμή → SOLVED", AnswerResult.Outcome.SOLVED,
+                        p.check(s, "bob", "2 1816").getOutcome());
+    }
+    // ---------------- Πρόοδος ----------------
+    private static void progress() {
+        System.out.println("Πρόοδος (ProgressReport)");
+        Mission m = smallMission(); // ποινή 60 δευτ. ανά λάθος
+        GameSession s = new GameSession("TEAM01", m.getId(), 0);
+        s.addWrongAnswer();
+        s.addWrongAnswer();
+        s.markSolved("first");
+        ProgressReport r = ProgressReport.calculate(s, m, 90_000); // «τώρα» = 90 δευτερόλεπτα μετά
+        Check.equal("ποσοστό 1 στους 2", 50, r.getPercent());
+        Check.equal("ποινή 2 λάθη × 60", 120L, r.getPenaltySeconds());
+        Check.equal("σύνολο 90 + 120", 210L, r.getTotalSeconds());
+    }
+    // ---------------- Αρχεία αποστολών ----------------
+    private static void missionFiles() {
+        System.out.println("Αρχεία αποστολών (MissionLoader, MissionValidator)");
+        List<Mission> all = MissionLoader.loadFolder("missions");
+        Check.isTrue("φορτώθηκαν τουλάχιστον 2 αποστολές", all.size() >= 2);
+        for (Mission m : all) {
+            Check.isTrue(m.getId() + ": έχει τελικό γρίφο", m.getFinalPuzzle() != null);
+        }
+        Mission bad = new Mission("bad", "Λάθος", "-", 10);
+        bad.addPath(new MissionPath("p", "Π", "-"));
+        bad.addPuzzle(new TextPuzzle("x", "p", "Χ", "-", List.of("δεν-υπάρχει"), null, false, List.of("a")));
+        Check.throwsError("ο validator βρίσκει άγνωστο στοιχείο και τελικό που λείπει", () ->
+                MissionValidator.validate(bad));
+    }
+    // ---------------- Ομάδες ----------------
+    private static void teams() {
+        System.out.println("Ομάδες (TeamService)");
+        TeamService service = new TeamService(new AppData());
+        Team t = service.createTeam("Οι Ρομαντικοί", "ann");
+        Check.equal("κωδικός 6 χαρακτήρων", 6, t.getInviteCode().length());
+        service.joinTeam(t.getInviteCode().toLowerCase(), "bob");
+        Check.isTrue("συμμετοχή και με μικρά γράμματα", t.isMember("bob"));
+        Check.throwsError("δεύτερη συμμετοχή απορρίπτεται", () -> service.joinTeam(t.getInviteCode(), "bob"));
+        Check.throwsError("άγνωστος κωδικός απορρίπτεται", () -> service.joinTeam("ZZZZZZ", "carl"));
+    }
+    // ---------------- Χρήστες ----------------
+    private static void users() {
+        System.out.println("Χρήστες (UserService)");
+        UserService service = new UserService(new AppData());
+        service.register("ann", "secret1");
+        Check.isTrue("σωστός κωδικός → σύνδεση", service.login("ann", "secret1") != null);
+        Check.isTrue("λάθος κωδικός → null", service.login("ann", "wrong12") == null);
+        Check.throwsError("διπλή εγγραφή απορρίπτεται", () -> service.register("ann", "other12"));
+
+    }
+}

@@ -70,4 +70,43 @@ public class GameService {
         }
         return result;
     }
+
+    /**
+     * Υπόδειξη για έναν γρίφο (εβδ. 4). Την πρώτη φορά μετράει ποινή,
+     * αν την ξαναδεί η ομάδα δεν πληρώνει ξανά.
+     */
+    public String useHint(GameSession session, Mission mission, String puzzleId) {
+        Puzzle puzzle = mission.getPuzzle(puzzleId);
+        if (puzzle == null) {
+            throw new IllegalArgumentException("Δεν υπάρχει γρίφος " + puzzleId);
+        }
+        String hint = mission.getHint(puzzleId);
+        if (hint == null) {
+            return "Αυτός ο γρίφος δεν έχει υπόδειξη.";
+        }
+        PuzzleStatus status = RuleEngine.status(puzzle, session);
+        if (status == PuzzleStatus.SOLVED) {
+            return "Ο γρίφος έχει ήδη λυθεί, δεν χρειάζεται υπόδειξη.";
+        }
+        if (status == PuzzleStatus.LOCKED) {
+            return "Πρώτα ξεκλείδωσε τον γρίφο.";
+        }
+        if (session.useHint(puzzleId)) {
+            return "Υπόδειξη (+" + ProgressReport.time(ProgressReport.HINT_PENALTY_SECONDS) + "): " + hint;
+        }
+        return "Υπόδειξη: " + hint;
+    }
+
+    /**
+     * Επανεκκίνηση αποστολής (εβδ. 4): σβήνει τη συνεδρία, ώστε η ομάδα να ξεκινήσει από την αρχή.
+     * Μόνο ο δημιουργός της ομάδας μπορεί, για να μη σβήσει κάποιος κατά λάθος την πρόοδο όλων.
+     */
+    public void restart(Team team, Mission mission, String username) {
+        if (!team.isOwner(username)) {
+            throw new IllegalStateException("Μόνο ο δημιουργός της ομάδας (" + team.getOwner()
+                    + ") μπορεί να ξεκινήσει την αποστολή από την αρχή.");
+        }
+        data.getSessions().remove(GameSession.key(team.getInviteCode(), mission.getId()));
+        System.out.println("Η ομάδα " + team.getName() + " ξεκινά από την αρχή: " + mission.getTitle());
+    }
 }

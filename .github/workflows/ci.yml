@@ -27,3 +27,9 @@ jobs:
           echo "0" | java -Dfile.encoding=UTF-8 -cp out escapehub.Main > run.txt
           cat run.txt
           grep -q "=== EscapeHub" run.txt
+
+      - name: Compile tests
+      javac -encoding UTF-8 -cp out -d out-test $(find test/escapehub -name "*.java")
+
+      - name: Run tests
+        run: java -Dstdout.encoding=UTF-8 -cp out:out-test escapehub.AllTests

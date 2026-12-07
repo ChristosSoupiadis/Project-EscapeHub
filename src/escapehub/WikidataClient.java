@@ -24,7 +24,7 @@ public class WikidataClient {
         if (name == null || name.isBlank()) {
             return result;
         }
-        String url = SEARCH_URL + "? action=wbsearchentities&format=json&formatversion=2&language=en&type=item&limit=5"
+        String url = SEARCH_URL + "?action=wbsearchentities&format=json&formatversion=2&language=en&type=item&limit=5"
                 + "&search=" + HttpHelper.encode(name.trim());
         String json = http.get(url, "application/json");
         return parseSearch(json);

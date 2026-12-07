@@ -16,7 +16,6 @@ public class Main {
     private static TeamService teamService;
     private static GameService gameService;
     private static SearchService searchService;
-
     private static User currentUser = null;
     public static void main(String[] args) {
 // 1. Φόρτωση αποστολών. Αν κάποιο αρχείο είναι λάθος, το πρόγραμμα σταματά εδώ.
@@ -57,12 +56,13 @@ public class Main {
     }
     // ---------------- Browser ----------------
     private static void runWebServer() {
-        WebServer web = new WebServer(data, store, missions, userService, teamService, gameService, searchService);
+        WebServer web = new WebServer(data, store, missions, userService, teamService, gameService,
+                searchService);
         try {
             web.start(8080);
         } catch (java.io.IOException e) {
             System.out.println("Δεν ξεκίνησε ο server: " + e.getMessage());
-            System.out.println("Μήπως τρέχει ήδη το πρόγραμμα; Κλείσε το άλλο (κόκκινο τετράγωνο) και " + "ξαναπροσπάθησε.");
+            System.out.println("Μήπως τρέχει ήδη το πρόγραμμα; Κλείσε το άλλο (κόκκινο τετράγωνο) και ξαναπροσπάθησε.");
             return;
         }
         System.out.println();
@@ -117,6 +117,7 @@ public class Main {
         System.out.println("3. Οι ομάδες μου");
         System.out.println("4. Παίξε αποστολή");
         System.out.println("5. Αναζήτηση σε Wikidata / Open Library");
+        System.out.println("6. Κατάταξη ομάδων");
         System.out.println("9. Αποσύνδεση (για να μπει άλλο μέλος)");
         String choice = ask("Επιλογή");
         try {
@@ -134,6 +135,7 @@ public class Main {
                 case "3" -> showMyTeams();
                 case "4" -> chooseAndPlay();
                 case "5" -> searchMenu();
+                case "6" -> showLeaderboard();
                 case "9" -> {
                     currentUser = null;
                     System.out.println("Αποσυνδέθηκες.");
@@ -167,16 +169,45 @@ public class Main {
         Mission mission = pick("Διάλεξε αποστολή", all);
         GameSession session = gameService.startOrResume(team, mission, currentUser.getUsername());
         save();
-        playLoop(session, mission);
+        playLoop(team, session, mission);
+    }
+    /** Κατάταξη ομάδων για κάθε αποστολή (εβδ. 4). */
+    private static void showLeaderboard() {
+        for (Mission m : missions.all()) {
+            System.out.println("--- " + m.getTitle() + " ---");
+            List<LeaderboardEntry> entries = Leaderboard.forMission(data, m);
+            if (entries.isEmpty()) {
+                System.out.println(" (καμία ομάδα δεν την έχει ολοκληρώσει ακόμα)");
+            }
+            for (int i = 0; i < entries.size(); i++) {
+                System.out.println(" " + (i + 1) + ". " + entries.get(i));
+            }
+        }
     }
     // ---------------- Το παιχνίδι ----------------
-    private static void playLoop(GameSession session, Mission mission) {
+    private static void playLoop(Team team, GameSession session, Mission mission) {
         while (true) {
             showBoard(session, mission);
-            System.out.println("Γράψε τον αριθμό γρίφου για να απαντήσεις, Η = ημερολόγιο, Π = πρόοδος, Α = αναζήτηση, 0 = πίσω");
-                    String choice = ask("Επιλογή").toUpperCase();
+            System.out.println("Γράψε τον αριθμό γρίφου για να απαντήσεις, Η = ημερολόγιο, Π = πρόοδος, Α = αναζήτηση,");
+                    System.out.println("Υ = υπόδειξη (+2:00), Ρ = ξεκίνα από την αρχή, 0 = πίσω");
+            String choice = ask("Επιλογή").toUpperCase();
             if (choice.equals("0")) {
                 return;
+            } else if (choice.equals("Υ") || choice.equals("Y")) {
+                Puzzle puzzle = puzzleByNumber(mission, ask("Αριθμός γρίφου"));
+                if (puzzle == null) {
+                    System.out.println("Δεν υπάρχει τέτοιος γρίφος.");
+                } else {
+                    System.out.println(">> " + gameService.useHint(session, mission, puzzle.getId()));
+                    save();
+                }
+            } else if (choice.equals("Ρ") || choice.equals("R")) {
+                if (ask("Σίγουρα; Θα χαθεί η πρόοδος όλης της ομάδας (ν/ο)").equalsIgnoreCase("ν")) {
+                    gameService.restart(team, mission, currentUser.getUsername()); // πετάει εξαίρεση αν δενείσαι δημιουργός
+                    save();
+                    System.out.println("Η αποστολή ξεκίνησε από την αρχή. Διάλεξέ την ξανά από το μενού (4).");
+                    return;
+                }
             } else if (choice.equals("Η") || choice.equals("H")) {
                 showEvidence(session, mission);
             } else if (choice.equals("Π") || choice.equals("P")) {
