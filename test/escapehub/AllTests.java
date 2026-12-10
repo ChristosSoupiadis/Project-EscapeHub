@@ -13,13 +13,14 @@ public class AllTests {
         sequence();
         collaborative();
         progress();
-        6
         missionFiles();
         teams();
         users();
         hints(); // εβδ. 5 (Α1): έλεγχοι για τα νέα της εβδ. 4
         leaderboard();
         restart();
+        StorageTests.run();
+
         System.out.println();
         System.out.println(Check.summary());
         if (Check.failed() > 0) {
@@ -78,7 +79,6 @@ public class AllTests {
                 "Γ").getOutcome());
         Check.equal("λάθος βήμα → WRONG", AnswerResult.Outcome.WRONG, p.check(s, "ann", "Β").getOutcome());
         Check.equal("μετά το λάθος, η σειρά ξεκινά από την αρχή", 0, s.getSequenceProgress("seq"));
-        7
         p.check(s, "ann", "Γ");
         p.check(s, "bob", "Α");
         Check.equal("όλα τα βήματα → SOLVED", AnswerResult.Outcome.SOLVED, p.check(s, "ann",
@@ -140,7 +140,6 @@ public class AllTests {
         System.out.println("Χρήστες (UserService)");
         UserService service = new UserService(new AppData());
         service.register("ann", "secret1");
-        8
         Check.isTrue("σωστός κωδικός → σύνδεση", service.login("ann", "secret1") != null);
         Check.isTrue("λάθος κωδικός → null", service.login("ann", "wrong12") == null);
         Check.throwsError("διπλή εγγραφή απορρίπτεται", () -> service.register("ann", "other12"));
