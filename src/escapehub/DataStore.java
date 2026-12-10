@@ -34,8 +34,7 @@ public class DataStore {
         try (Reader in = new InputStreamReader(new FileInputStream(config), StandardCharsets.UTF_8)) {
             p.load(in);
         } catch (IOException e) {
-            System.out.println("Προσοχή: δεν διαβάστηκε το " + DB_CONFIG + " (" + e.getMessage() + ").
-                    Αποθήκευση σε αρχείο.");
+            System.out.println("Προσοχή: δεν διαβάστηκε το " + DB_CONFIG + " (" + e.getMessage() + "). Αποθήκευση σε αρχείο.");
             return null;
         }
         String url = p.getProperty("url", "").trim();
@@ -74,8 +73,7 @@ public class DataStore {
                 mysql.save(data);
                 return;
             } catch (SQLException e) {
-                System.out.println("Προσοχή: δεν αποθηκεύτηκαν στη MySQL (" + e.getMessage() + "). Αποθήκευση
-                        σε αρχείο.");
+                System.out.println("Προσοχή: δεν αποθηκεύτηκαν στη MySQL (" + e.getMessage() + "). Αποθήκευση σε αρχείο.");
             }
         }
         saveFile(data);
@@ -88,8 +86,7 @@ public class DataStore {
         try (ObjectInputStream in = new ObjectInputStream(new FileInputStream(file))) {
             return (AppData) in.readObject();
         } catch (IOException | ClassNotFoundException e) {
-            System.out.println("Προσοχή: δεν διαβάστηκαν τα αποθηκευμένα δεδομένα (" + e.getMessage() + ").
-                    Ξεκινάμε από την αρχή.");
+            System.out.println("Προσοχή: δεν διαβάστηκαν τα αποθηκευμένα δεδομένα (" + e.getMessage() + "). Ξεκινάμε από την αρχή.");
             return new AppData();
         }
     }
