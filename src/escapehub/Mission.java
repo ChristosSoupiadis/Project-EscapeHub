@@ -6,10 +6,11 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.HashMap;
+
 /**
  * Μια αποστολή, όπως διαβάστηκε από αρχείο κειμένου.
- * Περιέχει διαδρομές, στοιχεία (evidence), γρίφους και (εβδ. 4) υποδείξεις.
+ * Περιέχει διαδρομές, στοιχεία (evidence), γρίφους,
+ * (εβδ. 4) υποδείξεις και (εβδ. 5) δυσκολία.
  */
 public class Mission {
 
@@ -21,9 +22,14 @@ public class Mission {
     private final Map<String, MissionPath> paths = new LinkedHashMap<>();
     private final Map<String, Evidence> evidence = new LinkedHashMap<>();
     private final List<Puzzle> puzzles = new ArrayList<>();
-
-    // εβδ. 4: id γρίφου → κείμενο υπόδειξης
     private final Map<String, String> hints = new HashMap<>();
+
+    // εβδ. 5: Εύκολη / Μέτρια / Δύσκολη
+    private String difficulty = "Μέτρια";
+
+    /** Οι επιτρεπτές δυσκολίες (τις ελέγχει ο MissionValidator). */
+    public static final List<String> DIFFICULTIES =
+            List.of("Εύκολη", "Μέτρια", "Δύσκολη");
 
     public Mission(String id, String title, String description, int penaltySeconds) {
         this.id = id;
@@ -50,9 +56,7 @@ public class Mission {
         puzzles.add(p);
     }
 
-    /**
-     * Μία υπόδειξη ανά γρίφο (εβδ. 4).
-     */
+    /** Μία υπόδειξη ανά γρίφο (εβδ. 4). */
     public void addHint(String puzzleId, String text) {
         if (hints.containsKey(puzzleId)) {
             throw new IllegalStateException("Διπλή υπόδειξη για τον γρίφο: " + puzzleId);
@@ -60,16 +64,12 @@ public class Mission {
         hints.put(puzzleId, text);
     }
 
-    /**
-     * Το κείμενο της υπόδειξης ή null αν ο γρίφος δεν έχει.
-     */
+    /** Το κείμενο της υπόδειξης ή null αν ο γρίφος δεν έχει. */
     public String getHint(String puzzleId) {
         return hints.get(puzzleId);
     }
 
-    /**
-     * Για ποιους γρίφους υπάρχει υπόδειξη (το χρησιμοποιεί ο MissionValidator).
-     */
+    /** Για ποιους γρίφους υπάρχει υπόδειξη (το χρησιμοποιεί ο MissionValidator). */
     public List<String> getHintPuzzleIds() {
         return new ArrayList<>(hints.keySet());
     }
@@ -116,6 +116,14 @@ public class Mission {
         return penaltySeconds;
     }
 
+    public String getDifficulty() {
+        return difficulty;
+    }
+
+    public void setDifficulty(String difficulty) {
+        this.difficulty = difficulty;
+    }
+
     public List<MissionPath> getPaths() {
         return new ArrayList<>(paths.values());
     }
@@ -130,6 +138,8 @@ public class Mission {
 
     @Override
     public String toString() {
-        return title + " (" + paths.size() + " διαδρομές, " + puzzles.size() + " γρίφοι)";
+        return title + " (" + difficulty + ", "
+                + paths.size() + " διαδρομές, "
+                + puzzles.size() + " γρίφοι)";
     }
 }
