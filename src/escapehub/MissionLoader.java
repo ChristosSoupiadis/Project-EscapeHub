@@ -116,13 +116,11 @@ public class MissionLoader {
                                 f[1].trim(), f[2]);
                     }
 
-                    default -> throw new IllegalStateException(
-                            "άγνωστη εγγραφή '" + f[0] + "'");
+                    default -> throw new IllegalStateException("άγνωστη εγγραφή '" + f[0] + "'");
                 }
             } catch (RuntimeException e) {
                 throw new IllegalStateException(
-                        file.getFileName() + " γραμμή " + lineNumber
-                                + ": " + e.getMessage());
+                        file.getFileName() + " γραμμή " + lineNumber + ": " + e.getMessage());
             }
         }
 
@@ -175,8 +173,7 @@ public class MissionLoader {
                     requires, reward, isFinal, answers,
                     Integer.parseInt(extra));
 
-            default -> throw new IllegalStateException(
-                    "άγνωστος τύπος γρίφου " + type);
+            default -> throw new IllegalStateException("άγνωστος τύπος γρίφου " + type);
         };
     }
 
@@ -186,15 +183,13 @@ public class MissionLoader {
 
     private static void need(String[] fields, int count) {
         if (fields.length != count) {
-            throw new IllegalStateException(
-                    "περίμενα " + count + " πεδία, βρήκα " + fields.length);
+            throw new IllegalStateException("περίμενα " + count + " πεδία, βρήκα " + fields.length);
         }
     }
 
     private static Mission requireMission(Mission m) {
         if (m == null) {
-            throw new IllegalStateException(
-                    "η γραμμή MISSION πρέπει να είναι πρώτη");
+            throw new IllegalStateException("η γραμμή MISSION πρέπει να είναι πρώτη");
         }
         return m;
     }
