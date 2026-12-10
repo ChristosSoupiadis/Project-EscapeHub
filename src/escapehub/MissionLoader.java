@@ -113,19 +113,14 @@ public class MissionLoader {
                         need(f, 3);
                         requireMission(mission).addHint(f[1].trim(), f[2]);
                     }
-                    case "HINT" -> {
-                         need(f, 3);
-                         requireMission(mission).addHint(f[1].trim(), f[2]);
-                    }
+                      }
                     default -> throw new IllegalStateException(
-                            "άγνωστη εγγραφή '" + f[0] + "'"
-                    );
+                            "άγνωστη εγγραφή '" + f[0] + "'");
                 }
 
             } catch (RuntimeException e) {
                 throw new IllegalStateException(
-                        file.getFileName() + " γραμμή " + lineNumber + ": " + e.getMessage()
-                );
+                        file.getFileName() + " γραμμή " + lineNumber + ": " + e.getMessage());
             }
         }
 
