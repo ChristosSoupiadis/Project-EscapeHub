@@ -12,19 +12,9 @@ import java.util.List;
 import java.util.stream.Stream;
 
 /**
- * Διαβάζει αποστολές από αρχεία κειμένου (R9: νέα αποστολή = νέο αρχείο, χωρίς αλλαγή κώδικα).
- *
- * Μορφή: μία εγγραφή ανά γραμμή, πεδία χωρισμένα με '|'. Οι γραμμές με '#' είναι σχόλια.
- * (Όχι ';', γιατί το ελληνικό ερωτηματικό είναι ';' και θα «έσπαγε» τις ερωτήσεις.)
- *
- * MISSION|id|τίτλος|περιγραφή|ποινή_σε_δευτερόλεπτα
- * PATH|id|τίτλος|περιγραφή
- * EVIDENCE|id|τίτλος|κείμενο
- * PUZZLE|τύπος|id|διαδρομή|τίτλος|ερώτηση|απαιτεί|ανταμοιβή|τελικός|απαντήσεις|επιπλέον
- * HINT|id_γρίφου|κείμενο υπόδειξης (εβδ. 4, προαιρετικό)
- *
- * Όπου δεν υπάρχει τιμή γράφουμε '-'.
- * Οι λίστες (απαιτεί, απαντήσεις) χωρίζονται με ','.
+ * Διαβάζει αποστολές από αρχεία κειμένου.
+ * Μορφή: μία εγγραφή ανά γραμμή, πεδία χωρισμένα με '|'.
+ * Οι γραμμές με '#' είναι σχόλια.
  */
 public class MissionLoader {
 
@@ -36,7 +26,8 @@ public class MissionLoader {
         Path dir = Paths.get(folder);
 
         if (!Files.isDirectory(dir)) {
-            throw new IllegalStateException("Δεν βρέθηκε ο φάκελος " + dir.toAbsolutePath());
+            throw new IllegalStateException(
+                    "Δεν βρέθηκε ο φάκελος " + dir.toAbsolutePath());
         }
 
         List<Mission> result = new ArrayList<>();
@@ -50,9 +41,9 @@ public class MissionLoader {
             for (Path file : sorted) {
                 result.add(loadFile(file));
             }
-
         } catch (IOException e) {
-            throw new IllegalStateException("Δεν διαβάζεται ο φάκελος: " + e.getMessage());
+            throw new IllegalStateException(
+                    "Δεν διαβάζεται ο φάκελος: " + e.getMessage());
         }
 
         return result;
@@ -64,7 +55,8 @@ public class MissionLoader {
         try {
             lines = Files.readAllLines(file, StandardCharsets.UTF_8);
         } catch (IOException e) {
-            throw new IllegalStateException("Δεν διαβάζεται το " + file + ": " + e.getMessage());
+            throw new IllegalStateException(
+                    "Δεν διαβάζεται το " + file + ": " + e.getMessage());
         }
 
         Mission mission = null;
@@ -83,24 +75,34 @@ public class MissionLoader {
             try {
                 switch (f[0]) {
                     case "MISSION" -> {
-                        need(f, 5);
+                        // εβδ. 5: 6ο πεδίο προαιρετικό
+                        if (f.length != 5 && f.length != 6) {
+                            throw new IllegalStateException(
+                                    "περίμενα 5 ή 6 πεδία, βρήκα " + f.length);
+                        }
+
                         mission = new Mission(
-                                f[1], f[2], f[3], Integer.parseInt(f[4].trim())
+                                f[1],
+                                f[2],
+                                f[3],
+                                Integer.parseInt(f[4].trim())
                         );
+
+                        if (f.length == 6 && !f[5].isBlank()) {
+                            mission.setDifficulty(f[5].trim());
+                        }
                     }
 
                     case "PATH" -> {
                         need(f, 4);
                         requireMission(mission).addPath(
-                                new MissionPath(f[1], f[2], f[3])
-                        );
+                                new MissionPath(f[1], f[2], f[3]));
                     }
 
                     case "EVIDENCE" -> {
                         need(f, 4);
                         requireMission(mission).addEvidence(
-                                new Evidence(f[1], f[2], f[3])
-                        );
+                                new Evidence(f[1], f[2], f[3]));
                     }
 
                     case "PUZZLE" -> {
@@ -108,35 +110,30 @@ public class MissionLoader {
                         requireMission(mission).addPuzzle(createPuzzle(f));
                     }
 
-                    // εβδ. 4: ανάγνωση προαιρετικής υπόδειξης
                     case "HINT" -> {
                         need(f, 3);
-                        requireMission(mission).addHint(f[1].trim(), f[2]);
+                        requireMission(mission).addHint(
+                                f[1].trim(), f[2]);
                     }
 
-                    default -> throw new IllegalStateException(
-                            "άγνωστη εγγραφή '" + f[0] + "'"
-                    );
+                    default -> throw new IllegalStateException("άγνωστη εγγραφή '" + f[0] + "'");
                 }
-
             } catch (RuntimeException e) {
                 throw new IllegalStateException(
-                        file.getFileName() + " γραμμή " + lineNumber + ": " + e.getMessage()
-                );
+                        file.getFileName() + " γραμμή " + lineNumber + ": " + e.getMessage());
             }
         }
 
         if (mission == null) {
             throw new IllegalStateException(
-                    file.getFileName() + ": λείπει η γραμμή MISSION"
-            );
+                    file.getFileName() + ": λείπει η γραμμή MISSION");
         }
 
         MissionValidator.validate(mission);
         return mission;
     }
 
-    /** Φτιάχνει το σωστό είδος γρίφου ανάλογα με τον τύπο (factory). */
+    /** Φτιάχνει το σωστό είδος γρίφου ανάλογα με τον τύπο. */
     private static Puzzle createPuzzle(String[] f) {
         String type = f[1];
         String id = f[2];
@@ -149,6 +146,7 @@ public class MissionLoader {
                 : Arrays.asList(f[6].trim().split("\\s*,\\s*"));
 
         String reward = empty(f[7]) ? null : f[7];
+
         boolean isFinal = f[8].trim().equalsIgnoreCase("yes");
 
         List<String> answers = empty(f[9])
@@ -159,21 +157,21 @@ public class MissionLoader {
 
         return switch (type) {
             case "TEXT" -> new TextPuzzle(
-                    id, pathId, title, question, requires, reward, isFinal, answers
-            );
+                    id, pathId, title, question,
+                    requires, reward, isFinal, answers);
 
             case "EXTERNAL_DATA" -> new ExternalDataPuzzle(
-                    id, pathId, title, question, requires, reward, isFinal, answers, extra
-            );
+                    id, pathId, title, question,
+                    requires, reward, isFinal, answers, extra);
 
             case "SEQUENCE" -> new SequencePuzzle(
-                    id, pathId, title, question, requires, reward, isFinal, answers
-            );
+                    id, pathId, title, question,
+                    requires, reward, isFinal, answers);
 
             case "COLLABORATIVE" -> new CollaborativePuzzle(
-                    id, pathId, title, question, requires, reward, isFinal,
-                    answers, Integer.parseInt(extra)
-            );
+                    id, pathId, title, question,
+                    requires, reward, isFinal, answers,
+                    Integer.parseInt(extra));
 
             default -> throw new IllegalStateException("άγνωστος τύπος γρίφου " + type);
         };
@@ -185,9 +183,7 @@ public class MissionLoader {
 
     private static void need(String[] fields, int count) {
         if (fields.length != count) {
-            throw new IllegalStateException(
-                    "περίμενα " + count + " πεδία, βρήκα " + fields.length
-            );
+            throw new IllegalStateException("περίμενα " + count + " πεδία, βρήκα " + fields.length);
         }
     }
 

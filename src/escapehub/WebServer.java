@@ -63,6 +63,7 @@ public class WebServer {
                     case "/logout" -> logout(ex);
                     case "/team/create" -> requireUser(ex, user, () -> createTeam(ex, user, form));
                     case "/team/join" -> requireUser(ex, user, () -> joinTeam(ex, user, form));
+                    case "/team/leave" -> requireUser(ex, user, () -> leaveTeam(ex, user, form)); // εβδ. 5
                     case "/answer" -> requireUser(ex, user, () -> answer(ex, user, form));
                     case "/hint" -> requireUser(ex, user, () -> hint(ex, user, form)); // εβδ. 4
                     case "/restart" -> requireUser(ex, user, () -> restart(ex, user, form)); // εβδ. 4
@@ -80,6 +81,7 @@ public class WebServer {
                     case "/play" -> requireUser(ex, user, () -> playPage(ex, user, query));
                     case "/search" -> requireUser(ex, user, () -> searchPage(ex, user, query));
                     case "/leaderboard" -> requireUser(ex, user, () -> leaderboardPage(ex, user)); // εβδ. 4
+                    case "/profile" -> requireUser(ex, user, () -> profilePage(ex, user)); // εβδ. 5
                     default -> send(ex, 404, HtmlPage.page("Δεν βρέθηκε", user, null,
                             "<div class=\"card\">Η σελίδα δεν υπάρχει. <a href=\"/\">Αρχική</a></div>"));
                 }
@@ -154,6 +156,16 @@ public class WebServer {
             redirect(ex, "/?msg=" + enc(e.getMessage()));
         }
     }
+    /** Αποχώρηση από ομάδα (εβδ. 5). */
+    private void leaveTeam(HttpExchange ex, String user, FormData form) throws IOException {
+        try {
+            String msg = teamService.leaveTeam(form.get("code"), user);
+            store.save(data);
+            redirect(ex, "/?msg=" + enc(msg));
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            redirect(ex, "/?msg=" + enc(e.getMessage()));
+        }
+    }
     // ---------------- Παιχνίδι ----------------
     private void answer(HttpExchange ex, String user, FormData form) throws IOException {
         Team team = data.getTeams().get(form.get("team"));
@@ -215,7 +227,7 @@ public class WebServer {
 <form method="post" action="/login">
 <p><input name="username" placeholder="Όνομα χρήστη" required></p>
 <p><input name="password" type="password" placeholder="Κωδικός" required></p>
-                <button>Σύνδεση</button></form></div>
+<button>Σύνδεση</button></form></div>
 <div class="card"><h2>Εγγραφή</h2>
 <form method="post" action="/register">
 <p><input name="username" placeholder="Όνομα (λατινικά, 3-30)" required></p>
@@ -242,11 +254,17 @@ public class WebServer {
             for (Mission m : missions.all()) {
                 GameSession s = data.getSessions().get(GameSession.key(t.getInviteCode(), m.getId()));
                 String label = s == null ? "Έναρξη" : (s.isCompleted() ? "Ολοκληρώθηκε (δες)" : "Συνέχεια");
-                sb.append("<li>").append(HtmlPage.esc(m.getTitle())).append(" – <a href=\"/play?team=")
+                sb.append("<li>").append(HtmlPage.esc(m.getTitle()))
+                        .append(" <span class=\"tag\">(").append(HtmlPage.esc(m.getDifficulty())).append(")</span>")
+                        .append(" – <a href=\"/play?team=")
                         .append(enc(t.getInviteCode())).append("&mission=").append(enc(m.getId())).append("\">")
                         .append(label).append("</a></li>");
             }
             sb.append("</ul>");
+// εβδ. 5: αποχώρηση από την ομάδα, με ερώτηση «Σίγουρα;»
+            sb.append("<form method=\"post\" action=\"/team/leave\" onsubmit=\"return confirm('Σίγουρα θέλεις να φύγεις από την ομάδα;')\">")
+                    .append("<input type=\"hidden\" name=\"code\" value=\"").append(HtmlPage.esc(t.getInviteCode())).append("\">")
+                    .append("<button class=\"small\">Αποχώρηση από την ομάδα</button></form>");
         }
         sb.append("</div>");
         sb.append("""
@@ -262,7 +280,7 @@ required>
 </div>
 """);
         sb.append(searchForm());
-        sb.append("<p><a href=\"/leaderboard\">🏆 Κατάταξη ομάδων</a></p>"); // εβδ. 4
+        sb.append("<p><a href=\"/leaderboard\">🏆 Κατάταξη ομάδων</a> · <a href=\"/profile\">👤 Το προφίλ μου</a></p>"); // εβδ. 4, 5
         return HtmlPage.page("Αρχική", user, msg, sb.toString());
     }
     private void playPage(HttpExchange ex, String user, FormData query) throws IOException {
@@ -398,13 +416,23 @@ required>
             int place = 1;
             for (LeaderboardEntry e : entries) {
                 sb.append("<tr><td>").append(place++).append("</td> <td>").append(HtmlPage.esc(e.getTeamName()))
-                        .append("</td><td>").append(e.getTimeText()).append("</td><td>").append(e.getWrongAnswers())
-                        .append("</td></tr>");
+                                .append("</td><td>").append(e.getTimeText()).append("</td><td>").append(e.getWrongAnswers())
+                                .append("</td></tr>");
             }
             sb.append("</table></div>");
         }
         sb.append("<p><a href=\"/\">Αρχική</a></p>");
         send(ex, 200, HtmlPage.page("Κατάταξη", user, null, sb.toString()));
+    }
+    /** «Το προφίλ μου» (εβδ. 5): στατιστικά από το PlayerStats. */
+    private void profilePage(HttpExchange ex, String user) throws IOException {
+        PlayerStats stats = PlayerStats.of(data, user);
+        StringBuilder sb = new StringBuilder("<h1>👤 ").append(HtmlPage.esc(user)).append("</h1><div class=\"card\"><ul>");
+        for (String line : stats.lines()) {
+            sb.append("<li>").append(HtmlPage.esc(line)).append("</li>");
+        }
+        sb.append("</ul></div><p><a href=\"/\">Αρχική</a></p>");
+        send(ex, 200, HtmlPage.page("Το προφίλ μου", user, null, sb.toString()));
     }
     private String searchForm() {
         return """
