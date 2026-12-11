@@ -24,8 +24,18 @@ public class DataStore {
         this.file = new File(path);
         this.mysql = readConfig();
     }
-    /** Διαβάζει το db.properties. Αν δεν υπάρχει, επιστρέφει null (αρχείο). */
+    /**
+     * Πού αποθηκεύουμε:
+     *  1. εβδ. 6 (Docker): αν υπάρχει η μεταβλητή περιβάλλοντος DB_URL → MySQL με DB_URL, DB_USER, DB_PASSWORD
+     *  2. αλλιώς, αν υπάρχει db.properties → MySQL με τις ρυθμίσεις του
+     *  3. αλλιώς null → αρχείο
+     */
     private static MySqlStore readConfig() {
+        String envUrl = System.getenv("DB_URL");
+        if (envUrl != null && !envUrl.isBlank()) {
+            return new MySqlStore(envUrl.trim(), System.getenv().getOrDefault("DB_USER", ""),
+                    System.getenv().getOrDefault("DB_PASSWORD", ""));
+        }
         File config = new File(DB_CONFIG);
         if (!config.exists()) {
             return null;
@@ -34,8 +44,7 @@ public class DataStore {
         try (Reader in = new InputStreamReader(new FileInputStream(config), StandardCharsets.UTF_8)) {
             p.load(in);
         } catch (IOException e) {
-            System.out.println("Προσοχή: δεν διαβάστηκε το " + DB_CONFIG + " (" + e.getMessage() + ").
-                    Αποθήκευση σε αρχείο.");
+            System.out.println("Προσοχή: δεν διαβάστηκε το " + DB_CONFIG + " (" + e.getMessage() + "). Αποθήκευση σε αρχείο.");
             return null;
         }
         String url = p.getProperty("url", "").trim();
@@ -74,8 +83,7 @@ public class DataStore {
                 mysql.save(data);
                 return;
             } catch (SQLException e) {
-                System.out.println("Προσοχή: δεν αποθηκεύτηκαν στη MySQL (" + e.getMessage() + "). Αποθήκευση
-                        σε αρχείο.");
+                System.out.println("Προσοχή: δεν αποθηκεύτηκαν στη MySQL (" + e.getMessage() + "). Αποθήκευση σε αρχείο.");
             }
         }
         saveFile(data);
@@ -88,8 +96,7 @@ public class DataStore {
         try (ObjectInputStream in = new ObjectInputStream(new FileInputStream(file))) {
             return (AppData) in.readObject();
         } catch (IOException | ClassNotFoundException e) {
-            System.out.println("Προσοχή: δεν διαβάστηκαν τα αποθηκευμένα δεδομένα (" + e.getMessage() + ").
-                    Ξεκινάμε από την αρχή.");
+            System.out.println("Προσοχή: δεν διαβάστηκαν τα αποθηκευμένα δεδομένα (" + e.getMessage() + "). Ξεκινάμε από την αρχή.");
             return new AppData();
         }
     }

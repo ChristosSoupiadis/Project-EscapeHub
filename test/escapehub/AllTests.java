@@ -20,6 +20,7 @@ public class AllTests {
         leaderboard();
         restart();
         StorageTests.run();
+        DockerConfigTests.run(); // εβδ. 6 (Γ2): ρυθμίσεις Docker, /health
 
         System.out.println();
         System.out.println(Check.summary());
