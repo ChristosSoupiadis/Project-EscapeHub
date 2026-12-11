@@ -17,7 +17,18 @@ public class Main {
     private static GameService gameService;
     private static SearchService searchService;
     private static User currentUser = null;
+    /** Οι ρυθμίσεις του server (εβδ. 6): τρόπος λειτουργίας, διεύθυνση, θύρα. */
+    private static ServerConfig config;
+
     public static void main(String[] args) {
+        // Εβδ. 6: ρυθμίσεις από τις μεταβλητές περιβάλλοντος (Docker) σε ένα σημείο
+        config = ServerConfig.fromEnvironment(args);
+
+        // Εβδ. 6: «--health» = έλεγχος υγείας για το Docker (HEALTHCHECK). Απαντά και τελειώνει αμέσως,
+        // πριν φορτωθούν αποστολές και βάση, ώστε να είναι γρήγορος.
+        if (List.of(args).contains("--health")) {
+            System.exit(HealthCheck.run(config));
+        }
 // 1. Φόρτωση αποστολών. Αν κάποιο αρχείο είναι λάθος, το πρόγραμμα σταματά εδώ.
         try {
             missions = new MissionCatalog(MissionLoader.loadFolder("missions"));
@@ -36,15 +47,28 @@ public class Main {
         searchService = new SearchService(new WikidataClient(http), new OpenLibraryClient(http));
         System.out.println("=== EscapeHub ===");
         System.out.println("Φορτώθηκαν " + missions.all().size() + " αποστολές.");
-        System.out.println("Αποθήκευση: " + store.describe()); // εβδ. 5: βάση MySQL ή αρχείο
-// 4. Πώς θέλει να παίξει ο χρήστης;
-        System.out.println();
-        System.out.println("1. Παιχνίδι στον browser (http://localhost:8080)");
-        System.out.println("2. Παιχνίδι στην κονσόλα");
-        if (ask("Επιλογή").equals("1")) {
-            runWebServer();
+        System.out.println("Αποθήκευση " + store.describe()); // εβδ. 5: βάση MySQL ή αρχείο
+        System.out.println("Server: " + config.describe()); // εβδ. 6
+        for (String warning : config.getWarnings()) {
+            System.out.println("Προσοχή: " + warning);
+        }
+
+        // 4. Εβδ. 6 (Docker): με «--web» ή ESCAPEHUB_MODE=web ξεκινά κατευθείαν ο server,
+        //    χωρίς ερωτήσεις, γιατί μέσα στο container δεν υπάρχει κανείς να πληκτρολογήσει.
+        if (config.isWebOnly()) {
+            runWebServer(false);
             return;
         }
+
+        // 5. Πώς θέλει να παίξει ο χρήστης;
+        System.out.println();
+        System.out.println("1. Παιχνίδι στον browser (" + config.browserUrl() + ")");
+        System.out.println("2. Παιχνίδι στην κονσόλα");
+        if (ask("Επιλογή").equals("1")) {
+            runWebServer(true);
+            return;
+        }
+
         boolean running = true;
         while (running) {
             if (currentUser == null) {
@@ -56,18 +80,28 @@ public class Main {
         System.out.println("Αντίο!");
     }
     // ---------------- Browser ----------------
-    private static void runWebServer() {
-        WebServer web = new WebServer(data, store, missions, userService, teamService, gameService,
-                searchService);
+    /**
+     * Ξεκινά τον web server.
+     * @param interactive true από το μενού (σταματά με Enter), false στο Docker (τρέχει μέχρι να σταματήσει το container)
+     */
+    private static void runWebServer(boolean interactive) {
+        WebServer web = new WebServer(data, store, missions, userService, teamService, gameService, searchService);
         try {
-            web.start(8080);
+            web.start(config.getHost(), config.getPort());
         } catch (java.io.IOException e) {
             System.out.println("Δεν ξεκίνησε ο server: " + e.getMessage());
             System.out.println("Μήπως τρέχει ήδη το πρόγραμμα; Κλείσε το άλλο (κόκκινο τετράγωνο) και ξαναπροσπάθησε.");
+            if (!interactive) {
+                System.exit(1); // στο Docker: το container σταματά με σφάλμα, ώστε να φαίνεται
+            }
             return;
         }
         System.out.println();
-        System.out.println("Ο server τρέχει. Άνοιξε στον browser: http://localhost:8080");
+        System.out.println("Ο server τρέχει. Άνοιξε στον browser:  " + config.browserUrl());
+        if (!interactive) {
+            // Ο server συνεχίζει σε δικό του νήμα. Η main τελειώνει, το πρόγραμμα όχι.
+            return;
+        }
         System.out.println("Για δεύτερο παίκτη: άλλος browser ή παράθυρο ανώνυμης περιήγησης.");
         System.out.println("Πάτα Enter εδώ για να σταματήσει.");
         in.nextLine();
