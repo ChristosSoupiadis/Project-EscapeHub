@@ -29,6 +29,12 @@ public class Main {
         if (List.of(args).contains("--health")) {
             System.exit(HealthCheck.run(config));
         }
+        // Εβδ. 6: «--check-release v0.6.0» = έλεγχος πριν από release (SemVer + CHANGELOG), για το GitHub Actions
+        int releaseArg = List.of(args).indexOf("--check-release");
+        if (releaseArg >= 0) {
+            System.exit(Version.checkRelease(releaseArg + 1 < args.length ? args[releaseArg + 1] : null));
+        }
+
 // 1. Φόρτωση αποστολών. Αν κάποιο αρχείο είναι λάθος, το πρόγραμμα σταματά εδώ.
         try {
             missions = new MissionCatalog(MissionLoader.loadFolder("missions"));
@@ -45,7 +51,7 @@ public class Main {
         gameService = new GameService(data);
         HttpHelper http = new HttpHelper();
         searchService = new SearchService(new WikidataClient(http), new OpenLibraryClient(http));
-        System.out.println("=== EscapeHub ===");
+        System.out.println("=== " + Version.current().text() + " ==="); // εβδ. 6: ποια έκδοση τρέχει
         System.out.println("Φορτώθηκαν " + missions.all().size() + " αποστολές.");
         System.out.println("Αποθήκευση " + store.describe()); // εβδ. 5: βάση MySQL ή αρχείο
         System.out.println("Server: " + config.describe()); // εβδ. 6

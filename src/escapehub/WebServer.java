@@ -100,6 +100,7 @@ public class WebServer {
                     case "/search" -> requireUser(ex, user, () -> searchPage(ex, user, query));
                     case "/leaderboard" -> requireUser(ex, user, () -> leaderboardPage(ex, user)); // εβδ. 4
                     case "/profile" -> requireUser(ex, user, () -> profilePage(ex, user)); // εβδ. 5
+                    case "/version" -> sendText(ex, Version.current().details());                  // εβδ. 6
                     case "/health" -> sendText(ex, health());                                      // εβδ. 6 (Docker)
                     default -> send(ex, 404, HtmlPage.page("Δεν βρέθηκε", user, null,
                             "<div class=\"card\">Η σελίδα δεν υπάρχει. <a href=\"/\">Αρχική</a></div>"));
@@ -527,7 +528,7 @@ required>
      * και πόσες αποστολές φορτώθηκαν. Ξεκινά πάντα με «OK».
      */
     private String health() {
-        return "OK\nαποστολές: " + missions.all().size() + "\n";
+        return "OK\nαποστολές: " + missions.all().size() + "\nέκδοση: " + Version.current().getVersion() + "\n";
     }
 
     /** Απλό κείμενο (όχι σελίδα HTML), π.χ. για το /health και το /version (εβδ. 6). */

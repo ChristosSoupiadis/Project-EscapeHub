@@ -35,7 +35,10 @@ public class HtmlPage {
         if (message != null && !message.isEmpty()) {
             sb.append("<div class=\"msg\">").append(esc(message)).append("</div>");
         }
-        sb.append(body).append("</main></body></html>");
+        sb.append(body).append("</main>")
+                // εβδ. 6: η έκδοση που τρέχει, σε κάθε σελίδα
+                .append("<footer>").append(esc(Version.current().text())).append("</footer></body></html>");
+
         return sb.toString();
     }
     private static final String CSS = """
@@ -58,6 +61,7 @@ radius:4px;background:#2f6fde;color:#fff;cursor:pointer;font-size:14px}
             .SOLVED{border-left:6px solid #2e9e5b}
             .tag{font-size:12px;color:#666}
             h1,h2,h3{margin:.3em 0}
+                        footer{text-align:center;font-size:12px;color:#888;padding:16px}
             ul{padding-left:20px}
             @media(max-width:700px){.grid{grid-template-columns:1fr}}
             """;
