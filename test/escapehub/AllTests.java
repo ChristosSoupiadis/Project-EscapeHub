@@ -20,6 +20,7 @@ public class AllTests {
         leaderboard();
         restart();
         StorageTests.run();
+        ConcurrencyTests.run(); // εβδ. 6 (Γ1): ταυτόχρονη ενημέρωση (κρίσιμο σενάριο 5)
 
         System.out.println();
         System.out.println(Check.summary());
