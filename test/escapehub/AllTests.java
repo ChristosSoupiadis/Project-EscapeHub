@@ -20,6 +20,8 @@ public class AllTests {
         leaderboard();
         restart();
         StorageTests.run();
+        DockerConfigTests.run(); // εβδ. 6 (Γ2): ρυθμίσεις Docker, /health
+        VersionTests.run(); // εβδ. 6 (Γ3): έκδοση εφαρμογής, SemVer, CHANGELOG
 
         System.out.println();
         System.out.println(Check.summary());
