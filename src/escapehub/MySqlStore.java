@@ -16,34 +16,24 @@ import java.util.Map;
 public class MySqlStore {
     /** Οι πίνακες. Φτιάχνονται μόνοι τους την πρώτη φορά (CREATE TABLE IF NOT EXISTS). */
     private static final String[] TABLES = {
-            "CREATE TABLE IF NOT EXISTS users (username VARCHAR(30) PRIMARY KEY, password_hash CHAR(64) NOT
-            NULL)",
-            "CREATE TABLE IF NOT EXISTS teams (invite_code VARCHAR(10) PRIMARY KEY, name VARCHAR(40) NOT NULL,
-    owner VARCHAR(30) NOT NULL)",
-            "CREATE TABLE IF NOT EXISTS team_members (invite_code VARCHAR(10) NOT NULL, username VARCHAR(30) NOT
-    NULL,"
+            "CREATE TABLE IF NOT EXISTS users (username VARCHAR(30) PRIMARY KEY, password_hash CHAR(64) NOT NULL)",
+            "CREATE TABLE IF NOT EXISTS teams (invite_code VARCHAR(10) PRIMARY KEY, name VARCHAR(40) NOT NULL, owner VARCHAR(30) NOT NULL)",
+            "CREATE TABLE IF NOT EXISTS team_members (invite_code VARCHAR(10) NOT NULL, username VARCHAR(30) NOT NULL,"
             + " position INT NOT NULL, PRIMARY KEY (invite_code, username))",
-            "CREATE TABLE IF NOT EXISTS sessions (team_code VARCHAR(10) NOT NULL, mission_id VARCHAR(50) NOT
-    NULL,"
+            "CREATE TABLE IF NOT EXISTS sessions (team_code VARCHAR(10) NOT NULL, mission_id VARCHAR(50) NOT NULL,"
             + " started_at BIGINT NOT NULL, completed_at BIGINT NOT NULL, wrong_answers INT NOT NULL,"
             + " PRIMARY KEY (team_code, mission_id))",
-            "CREATE TABLE IF NOT EXISTS session_solved (team_code VARCHAR(10) NOT NULL, mission_id VARCHAR(50) NOT
-    NULL,"
+            "CREATE TABLE IF NOT EXISTS session_solved (team_code VARCHAR(10) NOT NULL, mission_id VARCHAR(50) NOT NULL,"
             + " puzzle_id VARCHAR(50) NOT NULL, PRIMARY KEY (team_code, mission_id, puzzle_id))",
-            "CREATE TABLE IF NOT EXISTS session_evidence (team_code VARCHAR(10) NOT NULL, mission_id VARCHAR(50)
-    NOT NULL,"
+            "CREATE TABLE IF NOT EXISTS session_evidence (team_code VARCHAR(10) NOT NULL, mission_id VARCHAR(50) NOT NULL,"
             + " evidence_id VARCHAR(50) NOT NULL, found_by VARCHAR(30) NOT NULL, found_at BIGINT NOT NULL,"
             + " PRIMARY KEY (team_code, mission_id, evidence_id))",
-            "CREATE TABLE IF NOT EXISTS session_sequence (team_code VARCHAR(10) NOT NULL, mission_id VARCHAR(50)
-    NOT NULL,"
-            + " puzzle_id VARCHAR(50) NOT NULL, steps INT NOT NULL, PRIMARY KEY (team_code, mission_id,
-    puzzle_id))",
-            "CREATE TABLE IF NOT EXISTS session_contributions (team_code VARCHAR(10) NOT NULL, mission_id
-    VARCHAR(50) NOT NULL,"
+            "CREATE TABLE IF NOT EXISTS session_sequence (team_code VARCHAR(10) NOT NULL, mission_id VARCHAR(50) NOT NULL,"
+            + " puzzle_id VARCHAR(50) NOT NULL, steps INT NOT NULL, PRIMARY KEY (team_code, mission_id, puzzle_id))",
+            "CREATE TABLE IF NOT EXISTS session_contributions (team_code VARCHAR(10) NOT NULL, mission_id VARCHAR(50) NOT NULL,"
             + " puzzle_id VARCHAR(50) NOT NULL, part INT NOT NULL, username VARCHAR(30) NOT NULL,"
             + " PRIMARY KEY (team_code, mission_id, puzzle_id, part))",
-            "CREATE TABLE IF NOT EXISTS session_hints (team_code VARCHAR(10) NOT NULL, mission_id VARCHAR(50) NOT
-    NULL,"
+            "CREATE TABLE IF NOT EXISTS session_hints (team_code VARCHAR(10) NOT NULL, mission_id VARCHAR(50) NOT NULL,"
             + " puzzle_id VARCHAR(50) NOT NULL, PRIMARY KEY (team_code, mission_id, puzzle_id))"
 };
 /** Με αυτή τη σειρά σβήνονται πριν γραφτούν ξανά (πρώτα τα «παιδιά», μετά οι γονείς). */
@@ -89,13 +79,11 @@ public AppData load() throws SQLException {
         }
         try (ResultSet rs = st.executeQuery("SELECT invite_code, name, owner FROM teams")) {
             while (rs.next()) {
-                Team t = new Team(rs.getString(2), rs.getString(1), rs.getString(3)); // ο δημιουργός
-                μπαίνει μόνος του
+                Team t = new Team(rs.getString(2), rs.getString(1), rs.getString(3)); // ο δημιουργόςμπαίνει μόνος του
                 data.getTeams().put(t.getInviteCode(), t);
             }
         }
-        try (ResultSet rs = st.executeQuery("SELECT invite_code, username FROM team_members ORDER BY
-                invite_code, position")) {
+        try (ResultSet rs = st.executeQuery("SELECT invite_code, username FROM team_members ORDER BY invite_code, position")) {
                 while (rs.next()) {
             Team t = data.getTeams().get(rs.getString(1));
             if (t != null && !t.isMember(rs.getString(2))) {
@@ -103,8 +91,7 @@ public AppData load() throws SQLException {
             }
         }
     }
-    try (ResultSet rs = st.executeQuery("SELECT team_code, mission_id, started_at, completed_at,
-            wrong_answers FROM sessions")) {
+    try (ResultSet rs = st.executeQuery("SELECT team_code, mission_id, started_at, completed_at, wrong_answers FROM sessions")) {
                 while (rs.next()) {
         GameSession s = new GameSession(rs.getString(1), rs.getString(2), rs.getLong(3));
         if (rs.getLong(4) != 0) {
@@ -116,30 +103,26 @@ public AppData load() throws SQLException {
         data.getSessions().put(GameSession.key(s.getTeamCode(), s.getMissionId()), s);
     }
 }
-            try (ResultSet rs = st.executeQuery("SELECT team_code, mission_id, puzzle_id FROM
-        session_solved")) {
+            try (ResultSet rs = st.executeQuery("SELECT team_code, mission_id, puzzle_id FROM session_solved")) {
                 while (rs.next()) {
 GameSession s = session(data, rs);
                     if (s != null) s.markSolved(rs.getString(3));
         }
         }
         try (ResultSet rs = st.executeQuery(
-        "SELECT team_code, mission_id, evidence_id, found_by, found_at FROM session_evidence ORDER
-        BY found_at")) {
+        "SELECT team_code, mission_id, evidence_id, found_by, found_at FROM session_evidence ORDER BY found_at")) {
                 while (rs.next()) {
 GameSession s = session(data, rs);
                     if (s != null) s.addEvidence(rs.getString(3), rs.getString(4), rs.getLong(5));
         }
         }
-        try (ResultSet rs = st.executeQuery("SELECT team_code, mission_id, puzzle_id, steps FROM
-        session_sequence")) {
+        try (ResultSet rs = st.executeQuery("SELECT team_code, mission_id, puzzle_id, steps FROM session_sequence")) {
                 while (rs.next()) {
 GameSession s = session(data, rs);
                     if (s != null) s.setSequenceProgress(rs.getString(3), rs.getInt(4));
         }
         }
-        try (ResultSet rs = st.executeQuery("SELECT team_code, mission_id, puzzle_id, part, username FROM
-        session_contributions")) {
+        try (ResultSet rs = st.executeQuery("SELECT team_code, mission_id, puzzle_id, part, username FROM session_contributions")) {
                 while (rs.next()) {
 GameSession s = session(data, rs);
                     if (s != null) s.getContributions(rs.getString(3)).put(rs.getInt(4), rs.getString(5));
@@ -183,10 +166,8 @@ public void save(AppData data) throws SQLException {
     }
 }
 private void saveUsersAndTeams(Connection conn, AppData data) throws SQLException {
-    // PreparedStatement με ?: οι τιμές δεν μπαίνουν ποτέ μέσα στο κείμενο του SQL (προστασία από SQL
-    injection)
-    try (PreparedStatement ps = conn.prepareStatement("INSERT INTO users (username, password_hash) VALUES
-(?, ?)")) {
+    // PreparedStatement με ?: οι τιμές δεν μπαίνουν ποτέ μέσα στο κείμενο του SQL (προστασία από SQLinjection)
+    try (PreparedStatement ps = conn.prepareStatement("INSERT INTO users (username, password_hash) VALUES(?, ?)")) {
     for (User u : data.getUsers().values()) {
         ps.setString(1, u.getUsername());
         ps.setString(2, u.getPasswordHash());
@@ -194,8 +175,7 @@ private void saveUsersAndTeams(Connection conn, AppData data) throws SQLExceptio
     }
     ps.executeBatch();
 }
-        try (PreparedStatement teams = conn.prepareStatement("INSERT INTO teams (invite_code, name, owner)
-        VALUES (?, ?, ?)");
+        try (PreparedStatement teams = conn.prepareStatement("INSERT INTO teams (invite_code, name, owner) VALUES (?, ?, ?)");
 PreparedStatement members = conn.prepareStatement(
         "INSERT INTO team_members (invite_code, username, position) VALUES (?, ?, ?)")) {
         for (Team t : data.getTeams().values()) {
@@ -217,19 +197,14 @@ List<String> list = t.getMembers();
                 }
 private void saveSessions(Connection conn, AppData data) throws SQLException {
     try (PreparedStatement ses = conn.prepareStatement(
-            "INSERT INTO sessions (team_code, mission_id, started_at, completed_at, wrong_answers) VALUES
-(?, ?, ?, ?, ?)");
+            "INSERT INTO sessions (team_code, mission_id, started_at, completed_at, wrong_answers) VALUES ?, ?, ?, ?, ?)");
     PreparedStatement solved = conn.prepareStatement(
             "INSERT INTO session_solved (team_code, mission_id, puzzle_id) VALUES (?, ?, ?)");
     PreparedStatement evidence = conn.prepareStatement(
-            "INSERT INTO session_evidence (team_code, mission_id, evidence_id, found_by, found_at)
-            VALUES (?, ?, ?, ?, ?)");
-    PreparedStatement sequence = conn.prepareStatement(
-            "INSERT INTO session_sequence (team_code, mission_id, puzzle_id, steps) VALUES (?, ?, ?,
-                    ?)");
+            "INSERT INTO session_evidence (team_code, mission_id, evidence_id, found_by, found_at) VALUES (?, ?, ?, ?, ?)");
+    PreparedStatement sequence = conn.prepareStatement("INSERT INTO session_sequence (team_code, mission_id, puzzle_id, steps) VALUES (?, ?, ?, ?)");
     PreparedStatement contrib = conn.prepareStatement(
-            "INSERT INTO session_contributions (team_code, mission_id, puzzle_id, part, username)
-            VALUES (?, ?, ?, ?, ?)");
+            "INSERT INTO session_contributions (team_code, mission_id, puzzle_id, part, username) VALUES (?, ?, ?, ?, ?)");
     PreparedStatement hints = conn.prepareStatement(
             "INSERT INTO session_hints (team_code, mission_id, puzzle_id) VALUES (?, ?, ?)")) {
         for (GameSession s : data.getSessions().values()) {
