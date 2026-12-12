@@ -123,20 +123,26 @@ GameSession s = session(data, rs);
         try (ResultSet rs = st.executeQuery("SELECT team_code, mission_id, puzzle_id, steps FROM session_sequence")) {
                 while (rs.next()) {
 GameSession s = session(data, rs);
-                    if (s != null) s.setSequenceProgress(rs.getString(3), rs.getInt(4));
+                    if (s != null) {
+                        s.setSequenceProgress(rs.getString(3), rs.getInt(4));
+                    }
         }
         }
         try (ResultSet rs = st.executeQuery("SELECT team_code, mission_id, puzzle_id, part, username FROM session_contributions")) {
                 while (rs.next()) {
 GameSession s = session(data, rs);
-                    if (s != null) s.getContributions(rs.getString(3)).put(rs.getInt(4), rs.getString(5));
+                    if (s != null) {
+                        s.getContributions(rs.getString(3)).put(rs.getInt(4), rs.getString(5));
+                    }
         }
         }
         try (ResultSet rs = st.executeQuery("SELECT team_code, mission_id, puzzle_id FROM session_hints"))
         {
         while (rs.next()) {
 GameSession s = session(data, rs);
-                    if (s != null) s.useHint(rs.getString(3));
+                    if (s != null) {
+                        s.useHint(rs.getString(3));
+                    }
         }
         }
         }
