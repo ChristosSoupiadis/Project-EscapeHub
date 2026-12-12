@@ -34,6 +34,32 @@ public class TeamService {
         team.addMember(username);
         return team;
     }
+
+    /**
+     * Αποχώρηση από ομάδα (εβδ. 5).
+     * Μέλος: απλώς φεύγει. Δημιουργός: μόνο αν είναι πια μόνος του, και τότε η ομάδα
+     * σβήνεται μαζί με την πρόοδό της. Αλλιώς θα έμενε ομάδα χωρίς δημιουργό.
+     * Επιστρέφει μήνυμα για τον παίκτη.
+     */
+    public String leaveTeam(String code, String username) {
+        Team team = data.getTeams().get(code.trim().toUpperCase(Locale.ROOT));
+        if (team == null || !team.isMember(username)) {
+            throw new IllegalArgumentException("Δεν είσαι μέλος αυτής της ομάδας.");
+        }
+        if (!team.isOwner(username)) {
+            team.removeMember(username);
+            return "Αποχώρησες από την ομάδα " + team.getName() + ".";
+        }
+        if (team.getMembers().size() > 1) {
+            throw new IllegalStateException("Είσαι ο δημιουργός: η ομάδα έχει ακόμα "
+                    + (team.getMembers().size() - 1) + " μέλη. Μπορείς να φύγεις όταν μείνεις μόνος.");
+        }
+        data.getTeams().remove(team.getInviteCode());
+        // σβήνουμε και τις συνεδρίες της ομάδας (removeIf: σβήνει όσα ταιριάζουν)
+        data.getSessions().values().removeIf(s -> s.getTeamCode().equals(team.getInviteCode()));
+        return "Η ομάδα " + team.getName() + " διαγράφηκε.";
+    }
+
     public List<Team> teamsOf(String username) {
         List<Team> result = new ArrayList<>();
         for (Team t : data.getTeams().values()) {

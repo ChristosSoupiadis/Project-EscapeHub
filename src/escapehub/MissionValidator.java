@@ -32,7 +32,8 @@ public class MissionValidator {
                 errors.add(where + "διπλό id");
             }
 
-            if (p.getPathId() != null && m.getPath(p.getPathId()) == null) {
+            if (p.getPathId() != null
+                    && m.getPath(p.getPathId()) == null) {
                 errors.add(where + "άγνωστη διαδρομή " + p.getPathId());
             }
 
@@ -44,7 +45,8 @@ public class MissionValidator {
 
             if (p.getRewardEvidence() != null
                     && m.getEvidence(p.getRewardEvidence()) == null) {
-                errors.add(where + "δίνει άγνωστο στοιχείο " + p.getRewardEvidence());
+                errors.add(where + "δίνει άγνωστο στοιχείο "
+                        + p.getRewardEvidence());
             }
 
             if (p.isFinalStep()) {
@@ -52,6 +54,12 @@ public class MissionValidator {
             }
 
             checkType(p, where, errors);
+        }
+
+        // εβδ. 5: δυσκολία μόνο από τις επιτρεπτές
+        if (!Mission.DIFFICULTIES.contains(m.getDifficulty())) {
+            errors.add("άγνωστη δυσκολία «" + m.getDifficulty()
+                    + "» (επιτρέπονται: " + Mission.DIFFICULTIES + ")");
         }
 
         // εβδ. 4: κάθε υπόδειξη πρέπει να αφορά γρίφο που υπάρχει
@@ -62,16 +70,14 @@ public class MissionValidator {
         }
 
         if (finals != 1) {
-            errors.add(
-                    "πρέπει να υπάρχει ακριβώς ένας τελικός γρίφος (βρέθηκαν "
-                            + finals + ")"
-            );
+            errors.add("πρέπει να υπάρχει ακριβώς ένας τελικός γρίφος "
+                    + "(βρέθηκαν " + finals + ")");
         }
 
         if (!errors.isEmpty()) {
             throw new IllegalStateException(
-                    "Αποστολή " + m.getId() + ":\n - " + String.join("\n - ", errors)
-            );
+                    "Αποστολή " + m.getId() + ":\n - "
+                            + String.join("\n - ", errors));
         }
     }
 
@@ -80,9 +86,9 @@ public class MissionValidator {
             Puzzle p, String where, List<String> errors) {
 
         if (p instanceof ExternalDataPuzzle ext) {
-
             if (ext.getAcceptedAnswers().isEmpty()) {
-                errors.add(where + "δεν έχει αποδεκτές απαντήσεις (snapshot)");
+                errors.add(where
+                        + "δεν έχει αποδεκτές απαντήσεις (snapshot)");
             }
 
             if (!ext.getSource().equals("wikidata")
@@ -91,13 +97,11 @@ public class MissionValidator {
             }
 
         } else if (p instanceof TextPuzzle text) {
-
             if (text.getAcceptedAnswers().isEmpty()) {
                 errors.add(where + "δεν έχει απάντηση");
             }
 
         } else if (p instanceof SequencePuzzle seq) {
-
             List<String> steps = seq.getSteps();
 
             if (steps.size() < 2) {
@@ -108,20 +112,20 @@ public class MissionValidator {
             Collections.sort(sorted);
 
             if (sorted.equals(steps)) {
-                errors.add(
-                        where + "η σωστή σειρά είναι ίδια με την αλφαβητική "
-                                + "(ο γρίφος θα λυνόταν μόνος του)"
-                );
+                errors.add(where
+                        + "η σωστή σειρά είναι ίδια με την αλφαβητική "
+                        + "(ο γρίφος θα λυνόταν μόνος του)");
             }
 
         } else if (p instanceof CollaborativePuzzle col) {
-
             if (col.getRequiredContributors() < 2) {
-                errors.add(where + "η συνεργασία θέλει τουλάχιστον 2 μέλη");
+                errors.add(where
+                        + "η συνεργασία θέλει τουλάχιστον 2 μέλη");
             }
 
             if (col.getParts().size() < col.getRequiredContributors()) {
-                errors.add(where + "λιγότερα κομμάτια από τα απαιτούμενα μέλη");
+                errors.add(where
+                        + "λιγότερα κομμάτια από τα απαιτούμενα μέλη");
             }
         }
     }

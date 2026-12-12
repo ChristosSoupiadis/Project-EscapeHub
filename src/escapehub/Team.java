@@ -30,6 +30,13 @@ public class Team implements Serializable {
         members.add(username);
     }
 
+    /** Αφαιρεί μέλος (εβδ. 5). Ο δημιουργός δεν αφαιρείται ποτέ με αυτόν τον τρόπο. */
+    public void removeMember(String username) {
+        if (!isOwner(username)) {
+            members.remove(username);
+        }
+    }
+
     public String getName() {
         return name;
     }

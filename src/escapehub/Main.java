@@ -36,6 +36,7 @@ public class Main {
         searchService = new SearchService(new WikidataClient(http), new OpenLibraryClient(http));
         System.out.println("=== EscapeHub ===");
         System.out.println("Φορτώθηκαν " + missions.all().size() + " αποστολές.");
+        System.out.println("Αποθήκευση: " + store.describe()); // εβδ. 5: βάση MySQL ή αρχείο
 // 4. Πώς θέλει να παίξει ο χρήστης;
         System.out.println();
         System.out.println("1. Παιχνίδι στον browser (http://localhost:8080)");
@@ -118,6 +119,8 @@ public class Main {
         System.out.println("4. Παίξε αποστολή");
         System.out.println("5. Αναζήτηση σε Wikidata / Open Library");
         System.out.println("6. Κατάταξη ομάδων");
+        System.out.println("7. Το προφίλ μου");
+        System.out.println("8. Αποχώρηση από ομάδα");
         System.out.println("9. Αποσύνδεση (για να μπει άλλο μέλος)");
         String choice = ask("Επιλογή");
         try {
@@ -136,6 +139,8 @@ public class Main {
                 case "4" -> chooseAndPlay();
                 case "5" -> searchMenu();
                 case "6" -> showLeaderboard();
+                case "7" -> showProfile(); // εβδ. 5
+                case "8" -> leaveTeam(); // εβδ. 5
                 case "9" -> {
                     currentUser = null;
                     System.out.println("Αποσυνδέθηκες.");
@@ -170,6 +175,26 @@ public class Main {
         GameSession session = gameService.startOrResume(team, mission, currentUser.getUsername());
         save();
         playLoop(team, session, mission);
+    }
+    /** «Το προφίλ μου» (εβδ. 5). */
+    private static void showProfile() {
+        System.out.println("--- Προφίλ: " + currentUser.getUsername() + " ---");
+        for (String line : PlayerStats.of(data, currentUser.getUsername()).lines()) {
+            System.out.println(" " + line);
+        }
+    }
+    /** Αποχώρηση από ομάδα (εβδ. 5). Οι εξαιρέσεις πιάνονται στο userMenu. */
+    private static void leaveTeam() {
+        List<Team> teams = teamService.teamsOf(currentUser.getUsername());
+        if (teams.isEmpty()) {
+            System.out.println("Δεν είσαι σε καμία ομάδα.");
+            return;
+        }
+        Team team = pick("Από ποια ομάδα θέλεις να φύγεις", teams);
+        if (ask("Σίγουρα; (ν/ο)").equalsIgnoreCase("ν")) {
+            System.out.println(teamService.leaveTeam(team.getInviteCode(), currentUser.getUsername()));
+            save();
+        }
     }
     /** Κατάταξη ομάδων για κάθε αποστολή (εβδ. 4). */
     private static void showLeaderboard() {

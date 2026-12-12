@@ -1,0 +1,10 @@
+# Ρυθμίσεις για τη βάση MySQL.
+# 1) Αντέγραψέ το σε αρχείο με όνομα db.properties (στον ίδιο φάκελο, δίπλα στο src)
+# 2) Βάλε τον κωδικό που έδωσες στο db/setup.sql
+# Το db.properties ΔΕΝ ανεβαίνει στο GitHub (είναι στο .gitignore), γιατί έχει κωδικό.
+# Αν ΔΕΝ υπάρχει db.properties, το παιχνίδι αποθηκεύει σε αρχείο (data/escapehub.dat) όπως πριν.
+url=jdbc:mysql://localhost:3306/escapehub
+user=escapehub
+password=escape123
+# Βάση ΜΟΝΟ για τα tests (σβήνεται σε κάθε εκτέλεση του AllTests). Ποτέ ίδια με το url!
+test_url=jdbc:mysql://localhost:3306/escapehub_test

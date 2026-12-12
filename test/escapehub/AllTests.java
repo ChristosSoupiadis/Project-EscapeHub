@@ -16,6 +16,11 @@ public class AllTests {
         missionFiles();
         teams();
         users();
+        hints(); // εβδ. 5 (Α1): έλεγχοι για τα νέα της εβδ. 4
+        leaderboard();
+        restart();
+        StorageTests.run();
+
         System.out.println();
         System.out.println(Check.summary());
         if (Check.failed() > 0) {
@@ -77,7 +82,6 @@ public class AllTests {
         p.check(s, "ann", "Γ");
         p.check(s, "bob", "Α");
         Check.equal("όλα τα βήματα → SOLVED", AnswerResult.Outcome.SOLVED, p.check(s, "ann",
-
                 "Β").getOutcome());
         Check.isTrue("οι επιλογές δεν δείχνουν τη σωστή σειρά", !p.options().equals(p.getSteps()));
     }
@@ -88,8 +92,7 @@ public class AllTests {
                 List.of("Shelley", "1816"), 2);
         GameSession s = new GameSession("TEAM01", "test", 0);
         Check.equal("πρώτο κομμάτι → PARTIAL", AnswerResult.Outcome.PARTIAL, p.check(s, "ann", "1 shelley").getOutcome());
-                Check.equal("ίδιο μέλος δεύτερη φορά → PARTIAL (όχι λύση)", AnswerResult.Outcome.PARTIAL,
-                        p.check(s, "ann", "2 1816").getOutcome());
+                Check.equal("ίδιο μέλος δεύτερη φορά → PARTIAL (όχι λύση)", AnswerResult.Outcome.PARTIAL, p.check(s, "ann", "2 1816").getOutcome());
         Check.equal("λάθος τιμή → WRONG", AnswerResult.Outcome.WRONG, p.check(s, "bob", "2 1817").getOutcome());
                 Check.equal("άλλο μέλος, σωστή τιμή → SOLVED", AnswerResult.Outcome.SOLVED,
                         p.check(s, "bob", "2 1816").getOutcome());
@@ -140,6 +143,56 @@ public class AllTests {
         Check.isTrue("σωστός κωδικός → σύνδεση", service.login("ann", "secret1") != null);
         Check.isTrue("λάθος κωδικός → null", service.login("ann", "wrong12") == null);
         Check.throwsError("διπλή εγγραφή απορρίπτεται", () -> service.register("ann", "other12"));
-
+    }
+    // ---------------- Υποδείξεις (εβδ. 4) ----------------
+    private static void hints() {
+        System.out.println("Υποδείξεις (GameService.useHint, ProgressReport)");
+        Mission m = smallMission();
+        m.addHint("first", "Είναι ζυγός αριθμός.");
+        GameService game = new GameService(new AppData());
+        GameSession s = new GameSession("TEAM01", m.getId(), 0);
+        Check.isTrue("πρώτη φορά: μήνυμα με ποινή", game.useHint(s, m, "first").contains("+2:00"));
+        Check.isTrue("δεύτερη φορά: χωρίς ποινή", !game.useHint(s, m, "first").contains("+2:00"));
+        Check.equal("μετράει μία υπόδειξη", 1, s.getHintsUsed());
+        Check.equal("ποινή 120 δευτ. για την υπόδειξη", 120L, ProgressReport.calculate(s, m,
+                0).getPenaltySeconds());
+        Check.isTrue("κλειδωμένος γρίφος: όχι υπόδειξη", game.useHint(s, m, "last").startsWith("Αυτός")
+                || game.useHint(s, m, "last").startsWith("Πρώτα"));
+        Check.equal("ο κλειδωμένος δεν πρόσθεσε ποινή", 1, s.getHintsUsed());
+    }
+    // ---------------- Κατάταξη (εβδ. 4) ----------------
+    private static void leaderboard() {
+        System.out.println("Κατάταξη (Leaderboard)");
+        Mission m = smallMission();
+        AppData data = new AppData();
+        data.getTeams().put("FAST01", new Team("Γρήγοροι", "FAST01", "ann"));
+        data.getTeams().put("SLOW01", new Team("Αργοί", "SLOW01", "bob"));
+        GameSession slow = new GameSession("SLOW01", m.getId(), 0);
+        slow.markCompleted(300_000); // 5 λεπτά
+        GameSession fast = new GameSession("FAST01", m.getId(), 0);
+        fast.markCompleted(60_000); // 1 λεπτό
+        GameSession unfinished = new GameSession("TEAM99", m.getId(), 0);
+        data.getSessions().put(GameSession.key("SLOW01", m.getId()), slow);
+        data.getSessions().put(GameSession.key("FAST01", m.getId()), fast);
+        data.getSessions().put(GameSession.key("TEAM99", m.getId()), unfinished);
+        List<LeaderboardEntry> list = Leaderboard.forMission(data, m);
+        Check.equal("μόνο οι 2 που τελείωσαν", 2, list.size());
+        Check.equal("πρώτη η γρηγορότερη", "Γρήγοροι", list.get(0).getTeamName());
+        Check.equal("χρόνος ως λεπτά:δευτ.", "1:00", list.get(0).getTimeText());
+    }
+    // ---------------- Επανεκκίνηση (εβδ. 4) ----------------
+    private static void restart() {
+        System.out.println("Επανεκκίνηση (GameService.restart)");
+        Mission m = smallMission();
+        AppData data = new AppData();
+        Team t = new Team("Ομάδα", "TEAM01", "ann");
+        t.addMember("bob");
+        data.getTeams().put("TEAM01", t);
+        GameService game = new GameService(data);
+        game.startOrResume(t, m, "ann");
+        Check.throwsError("μέλος που δεν είναι δημιουργός δεν μπορεί", () -> game.restart(t, m, "bob"));
+        Check.equal("η συνεδρία έμεινε", 1, data.getSessions().size());
+        game.restart(t, m, "ann");
+        Check.equal("ο δημιουργός τη σβήνει", 0, data.getSessions().size());
     }
 }
