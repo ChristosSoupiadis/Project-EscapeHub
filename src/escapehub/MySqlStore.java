@@ -106,7 +106,9 @@ public AppData load() throws SQLException {
             try (ResultSet rs = st.executeQuery("SELECT team_code, mission_id, puzzle_id FROM session_solved")) {
                 while (rs.next()) {
 GameSession s = session(data, rs);
-                    if (s != null) s.markSolved(rs.getString(3));
+                    if (s != null){
+                        s.markSolved(rs.getString(3));
+                    }
         }
         }
         try (ResultSet rs = st.executeQuery(
