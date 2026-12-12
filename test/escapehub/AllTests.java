@@ -20,6 +20,7 @@ public class AllTests {
         leaderboard();
         restart();
         StorageTests.run();
+        ApiFailureTests.run();
 
         System.out.println();
         System.out.println(Check.summary());

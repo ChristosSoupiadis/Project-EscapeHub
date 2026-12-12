@@ -14,8 +14,9 @@ public class WikidataClient {
     private static final String SEARCH_URL = "https://www.wikidata.org/w/api.php";
     private static final String SPARQL_URL = "https://query.wikidata.org/sparql";
     private static final Pattern ID = Pattern.compile("\"id\":\"(Q\\d+)\"");
-    private final HttpHelper http;
-    public WikidataClient(HttpHelper http) {
+    private final Fetcher http;
+
+    public WikidataClient(Fetcher http) {
         this.http = http;
     }
     public List<WikidataEntity> search(String name) {
