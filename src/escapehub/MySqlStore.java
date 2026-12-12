@@ -115,7 +115,9 @@ GameSession s = session(data, rs);
         "SELECT team_code, mission_id, evidence_id, found_by, found_at FROM session_evidence ORDER BY found_at")) {
                 while (rs.next()) {
 GameSession s = session(data, rs);
-                    if (s != null) s.addEvidence(rs.getString(3), rs.getString(4), rs.getLong(5));
+                    if (s != null) {
+                        s.addEvidence(rs.getString(3), rs.getString(4), rs.getLong(5));
+                    }
         }
         }
         try (ResultSet rs = st.executeQuery("SELECT team_code, mission_id, puzzle_id, steps FROM session_sequence")) {
