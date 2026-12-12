@@ -91,8 +91,7 @@ public class StorageTests {
         }
         String testUrl = p.getProperty("test_url", "").trim();
         if (testUrl.isEmpty() || testUrl.equals(p.getProperty("url", "").trim())) {
-            System.out.println(" (η MySQL δεν ελέγχθηκε: λείπει test_url, ή είναι ίδιο με το url, στο
-                    db.properties)");
+            System.out.println(" (η MySQL δεν ελέγχθηκε: λείπει test_url, ή είναι ίδιο με το url, στο db.properties)");
             return;
         }
         MySqlStore db = new MySqlStore(testUrl, p.getProperty("user", "").trim(), p.getProperty("password",
