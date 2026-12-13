@@ -1,9 +1,7 @@
-# Αποθηκευμένη απάντηση API (R7). Δείγμα: ξαναγράψτε το με την πραγματική απάντηση τρέχοντας το
-RefreshSnapshots.
+# Αποθηκευμένη απάντηση API (R7). Δείγμα: ξαναγράψτε το με την πραγματική απάντηση τρέχοντας το RefreshSnapshots.
 type=wikidata-search
 query=Mary Wollstonecraft Shelley
 puzzles=book-author-born
 saved=δείγμα
 ---
-{"searchinfo":{"search":"Mary Wollstonecraft Shelley"},"search":[{"id":"Q47152","title":"Q47152","label":"Mary
-Shelley","description":"English novelist (1797–1851)"}],"success":1}
+{"searchinfo":{"search":"Mary Wollstonecraft Shelley"},"search":[{"id":"Q47152","title":"Q47152","label":"Mary Shelley","description":"English novelist (1797–1851)"}],"success":1}

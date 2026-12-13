@@ -1,10 +1,7 @@
-# Αποθηκευμένη απάντηση API (R7). Δείγμα: ξαναγράψτε το με την πραγματική απάντηση τρέχοντας το
-RefreshSnapshots.
+# Αποθηκευμένη απάντηση API (R7). Δείγμα: ξαναγράψτε το με την πραγματική απάντηση τρέχοντας το RefreshSnapshots.
 type=openlibrary-search
 query=Dracula
 puzzles=dr-author
 saved=δείγμα
 ---
-{"numFound":2,"start":0,"numFoundExact":true,"docs":[{"author_name":["Bram Stoker"],"first_publish_year":
-1897,"title":"Dracula"},{"author_name":["Bram Stoker"],"first_publish_year":1914,"title":"Dracula's
-Guest"}],"q":"Dracula","offset":null}
+{"numFound":2,"start":0,"numFoundExact":true,"docs":[{"author_name":["Bram Stoker"],"first_publish_year":1897,"title":"Dracula"},{"author_name":["Bram Stoker"],"first_publish_year":1914,"title":"Dracula's Guest"}],"q":"Dracula","offset":null}

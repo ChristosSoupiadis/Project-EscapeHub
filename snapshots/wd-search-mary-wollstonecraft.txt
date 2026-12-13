@@ -1,11 +1,7 @@
-# Αποθηκευμένη απάντηση API (R7). Δείγμα: ξαναγράψτε το με την πραγματική απάντηση τρέχοντας το
-RefreshSnapshots.
+# Αποθηκευμένη απάντηση API (R7). Δείγμα: ξαναγράψτε το με την πραγματική απάντηση τρέχοντας το RefreshSnapshots.
 type=wikidata-search
 query=Mary Wollstonecraft
 puzzles=portrait-person
 saved=δείγμα
 ---
-{"searchinfo":{"search":"Mary Wollstonecraft"},"search":[{"id":"Q101638","title":"Q101638","label":"Mary
-Wollstonecraft","description":"English writer and philosopher (1759–1797)"},
-{"id":"Q47152","title":"Q47152","label":"Mary Shelley","description":"English novelist (1797–1851)"}],"success":
-1}
+{"searchinfo":{"search":"Mary Wollstonecraft"},"search":[{"id":"Q101638","title":"Q101638","label":"Mary Wollstonecraft","description":"English writer and philosopher (1759–1797)"},{"id":"Q47152","title":"Q47152","label":"Mary Shelley","description":"English novelist (1797–1851)"}],"success":1}

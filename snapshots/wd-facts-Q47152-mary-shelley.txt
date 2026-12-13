@@ -1,5 +1,4 @@
-# Αποθηκευμένη απάντηση API (R7). Δείγμα: ξαναγράψτε το με την πραγματική απάντηση τρέχοντας το
-RefreshSnapshots.
+# Αποθηκευμένη απάντηση API (R7). Δείγμα: ξαναγράψτε το με την πραγματική απάντηση τρέχοντας το RefreshSnapshots.
 type=wikidata-facts
 query=Q47152
 puzzles=book-author-born,portrait-spouse

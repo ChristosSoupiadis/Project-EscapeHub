@@ -1,9 +1,7 @@
-# Αποθηκευμένη απάντηση API (R7). Δείγμα: ξαναγράψτε το με την πραγματική απάντηση τρέχοντας το
-RefreshSnapshots.
+# Αποθηκευμένη απάντηση API (R7). Δείγμα: ξαναγράψτε το με την πραγματική απάντηση τρέχοντας το RefreshSnapshots.
 type=wikidata-search
 query=Edgar Allan Poe
 puzzles=lm-wife
 saved=δείγμα
 ---
-{"searchinfo":{"search":"Edgar Allan Poe"},"search":[{"id":"Q16867","title":"Q16867","label":"Edgar Allan
-Poe","description":"American writer and critic (1809–1849)"}],"success":1}
+{"searchinfo":{"search":"Edgar Allan Poe"},"search":[{"id":"Q16867","title":"Q16867","label":"Edgar Allan Poe","description":"American writer and critic (1809–1849)"}],"success":1}
