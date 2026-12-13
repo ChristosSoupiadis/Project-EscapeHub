@@ -22,7 +22,6 @@ public class SequencePuzzle extends Puzzle {
         String expected = steps.get(done);
         if (!AnswerNormalizer.matches(answer, expected)) {
             session.setSequenceProgress(getId(), 0);
-            ;
             return AnswerResult.wrong("Λάθος σειρά. Η σειρά ξεκινά από την αρχή.");
         }
         done++;
