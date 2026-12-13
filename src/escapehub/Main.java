@@ -33,10 +33,13 @@ public class Main {
         teamService = new TeamService(data);
         gameService = new GameService(data);
         HttpHelper http = new HttpHelper();
-        searchService = new SearchService(new WikidataClient(http), new OpenLibraryClient(http));
+// εβδ. 6 (R7): αν το Wikidata ή το Open Library δεν απαντά, χρησιμοποιούνται οι αποθηκευμένες απαντήσεις
+        SnapshotStore snapshots = SnapshotStore.loadFolder("snapshots");
+        searchService = new SearchService(new WikidataClient(http, snapshots), new OpenLibraryClient(http, snapshots));
         System.out.println("=== EscapeHub ===");
         System.out.println("Φορτώθηκαν " + missions.all().size() + " αποστολές.");
         System.out.println("Αποθήκευση: " + store.describe()); // εβδ. 5: βάση MySQL ή αρχείο
+        System.out.println("Αποθηκευμένες απαντήσεις APIs (snapshots): " + snapshots.size()); // εβδ. 6
 // 4. Πώς θέλει να παίξει ο χρήστης;
         System.out.println();
         System.out.println("1. Παιχνίδι στον browser (http://localhost:8080)");

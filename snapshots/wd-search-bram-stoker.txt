@@ -1,0 +1,9 @@
+# Αποθηκευμένη απάντηση API (R7). Δείγμα: ξαναγράψτε το με την πραγματική απάντηση τρέχοντας το
+RefreshSnapshots.
+type=wikidata-search
+query=Bram Stoker
+puzzles=dr-born,dr-wife
+saved=δείγμα
+---
+{"searchinfo":{"search":"Bram Stoker"},"search":[{"id":"Q36184","title":"Q36184","label":"Bram
+Stoker","description":"Irish author (1847–1912)"}],"success":1}

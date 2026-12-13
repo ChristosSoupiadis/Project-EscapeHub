@@ -1,0 +1,9 @@
+# Αποθηκευμένη απάντηση API (R7). Δείγμα: ξαναγράψτε το με την πραγματική απάντηση τρέχοντας το
+RefreshSnapshots.
+type=wikidata-search
+query=Mary Shelley
+puzzles=book-author-born,portrait-spouse
+saved=δείγμα
+---
+{"searchinfo":{"search":"Mary Shelley"},"search":[{"id":"Q47152","title":"Q47152","label":"Mary
+Shelley","description":"English novelist (1797–1851)"}],"success":1}

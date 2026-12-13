@@ -1,0 +1,12 @@
+# Αποθηκευμένη απάντηση API (R7). Δείγμα: ξαναγράψτε το με την πραγματική απάντηση τρέχοντας το
+RefreshSnapshots.
+type=wikidata-facts
+query=Q101638
+puzzles=portrait-person
+saved=δείγμα
+---
+rel,value,valueLabel
+γέννηση,1759-04-27T00:00:00Z,1759-04-27T00:00:00Z
+σύζυγος,,William Godwin
+παιδί,http://www.wikidata.org/entity/Q47152,Mary Shelley
+παιδί,,Fanny Imlay
