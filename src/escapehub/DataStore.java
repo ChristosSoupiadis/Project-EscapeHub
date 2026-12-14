@@ -24,8 +24,18 @@ public class DataStore {
         this.file = new File(path);
         this.mysql = readConfig();
     }
-    /** Διαβάζει το db.properties. Αν δεν υπάρχει, επιστρέφει null (αρχείο). */
+    /**
+     * Πού αποθηκεύουμε:
+     *  1. εβδ. 6 (Docker): αν υπάρχει η μεταβλητή περιβάλλοντος DB_URL → MySQL με DB_URL, DB_USER, DB_PASSWORD
+     *  2. αλλιώς, αν υπάρχει db.properties → MySQL με τις ρυθμίσεις του
+     *  3. αλλιώς null → αρχείο
+     */
     private static MySqlStore readConfig() {
+        String envUrl = System.getenv("DB_URL");
+        if (envUrl != null && !envUrl.isBlank()) {
+            return new MySqlStore(envUrl.trim(), System.getenv().getOrDefault("DB_USER", ""),
+                    System.getenv().getOrDefault("DB_PASSWORD", ""));
+        }
         File config = new File(DB_CONFIG);
         if (!config.exists()) {
             return null;
