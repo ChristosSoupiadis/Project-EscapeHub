@@ -1,0 +1,7 @@
+# Αποθηκευμένη απάντηση API (R7). Δείγμα: ξαναγράψτε το με την πραγματική απάντηση τρέχοντας το RefreshSnapshots.
+type=openlibrary-search
+query=The Raven
+puzzles=lm-poet
+saved=δείγμα
+---
+{"numFound":2,"start":0,"numFoundExact":true,"docs":[{"author_name":["Edgar Allan Poe"],"first_publish_year":1845,"title":"The Raven"},{"author_name":["Edgar Allan Poe"],"first_publish_year":1845,"title":"The Raven and Other Poems"}],"q":"The Raven","offset":null}

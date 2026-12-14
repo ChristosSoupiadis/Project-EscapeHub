@@ -6,19 +6,36 @@ import java.util.regex.Pattern;
 /** Αναζήτηση βιβλίων στο Open Library (openlibrary.org/search.json). */
 public class OpenLibraryClient {
     private static final String SEARCH_URL = "https://openlibrary.org/search.json";
-    private static final Pattern OBJECT = Pattern.compile("\\{[^{}]*\\}"); // ένα αντικείμενο χωρίς άλλα μέσα του
-    private final HttpHelper http;
-    public OpenLibraryClient(HttpHelper http) {
+    private static final Pattern OBJECT = Pattern.compile("\\{[^{}]*\\}"); // ένα αντικείμενο χωρίς άλλα μέσατου
+    private final Fetcher http; // εβδ. 6: Fetcher αντί για HttpHelper, ώστε τα tests να βάζουν ψεύτικο
+    private final SnapshotStore snapshots; // εβδ. 6 (R7): αποθηκευμένες απαντήσεις αν το API δεν απαντά
+    public OpenLibraryClient(Fetcher http) {
+        this(http, SnapshotStore.empty());
+    }
+    public OpenLibraryClient(Fetcher http, SnapshotStore snapshots) {
         this.http = http;
+        this.snapshots = snapshots;
+    }
+    /** Η διεύθυνση της αναζήτησης (τη χρησιμοποιεί και το RefreshSnapshots). */
+    static String searchUrl(String query) {
+// ζητάμε μόνο τα πεδία που χρειαζόμαστε → μικρότερη απάντηση
+        return SEARCH_URL + "?limit=5&fields=title,author_name,first_publish_year&q=" +
+                HttpHelper.encode(query.trim());
     }
     public List<Book> search(String query) {
         if (query == null || query.isBlank()) {
             return new ArrayList<>(); // κενή αναζήτηση: καμία κλήση
         }
-// ζητάμε μόνο τα πεδία που χρειαζόμαστε → μικρότερη απάντηση
-        String url = SEARCH_URL + "?limit=5&fields=title,author_name,first_publish_year&q=" +
-                HttpHelper.encode(query.trim());
-        return parse(http.get(url, "application/json"));
+        String json;
+        try {
+            json = http.get(searchUrl(query), "application/json");
+        } catch (ExternalApiException e) {
+            json = snapshots.get("openlibrary-search", query); // R7: η αποθηκευμένη απάντηση, αν υπάρχει
+            if (json == null) {
+                throw e;
+            }
+        }
+        return parse(json);
     }
     public static List<Book> parse(String json) {
         List<Book> books = new ArrayList<>();
