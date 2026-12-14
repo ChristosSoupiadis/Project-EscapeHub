@@ -1,0 +1,9 @@
+# Αποθηκευμένη απάντηση API (R7). Δείγμα: ξαναγράψτε το με την πραγματική απάντηση τρέχοντας το RefreshSnapshots.
+type=wikidata-facts
+query=Q36184
+puzzles=dr-born,dr-wife
+saved=δείγμα
+---
+rel,value,valueLabel
+γέννηση,1847-11-08T00:00:00Z,1847-11-08T00:00:00Z
+σύζυγος,,Florence Balcombe

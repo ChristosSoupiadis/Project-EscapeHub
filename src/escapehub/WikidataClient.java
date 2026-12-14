@@ -1,5 +1,4 @@
 package escapehub;
-
 import java.util.ArrayList;
 import java.util.List;
 import java.util.regex.Matcher;
@@ -9,24 +8,51 @@ import java.util.regex.Pattern;
  * 1. search(όνομα) → βρίσκει τον κωδικό Q (API wbsearchentities)
  * 2. facts(Q-κωδικός) → γέννηση, γονείς, σύζυγος, παιδιά (SPARQL, απάντηση σε CSV)
  */
-
 public class WikidataClient {
     private static final String SEARCH_URL = "https://www.wikidata.org/w/api.php";
     private static final String SPARQL_URL = "https://query.wikidata.org/sparql";
     private static final Pattern ID = Pattern.compile("\"id\":\"(Q\\d+)\"");
-    private final HttpHelper http;
-    public WikidataClient(HttpHelper http) {
+    private final Fetcher http; // εβδ. 6: Fetcher αντί για HttpHelper, ώστε τα tests να βάζουν ψεύτικο
+    private final SnapshotStore snapshots; // εβδ. 6 (R7): αποθηκευμένες απαντήσεις αν το API δεν απαντά
+    public WikidataClient(Fetcher http) {
+        this(http, SnapshotStore.empty());
+    }
+    public WikidataClient(Fetcher http, SnapshotStore snapshots) {
         this.http = http;
+        this.snapshots = snapshots;
+    }
+    /** Η διεύθυνση της αναζήτησης ονόματος (τη χρησιμοποιεί και το RefreshSnapshots). */
+    static String searchUrl(String name) {
+        return SEARCH_URL + "?action=wbsearchentities&format=json&formatversion=2&language=en&type=item&limit=5"
+                + "&search=" + HttpHelper.encode(name.trim());
+    }
+    /** Η διεύθυνση του SPARQL για τα στοιχεία ενός προσώπου (Q-κωδικός ήδη ελεγμένος). */
+    static String factsUrl(String qid) {
+        String query = "SELECT ?rel ?value ?valueLabel WHERE { "
+                + "VALUES (?p ?rel) { (wdt:P569 \"γέννηση\") (wdt:P22 \"πατέρας\") (wdt:P25 \"μητέρα\") "
+                + "(wdt:P26 \"σύζυγος\") (wdt:P40 \"παιδί\") } "
+                + "wd:" + qid + " ?p ?value . "
+                + "SERVICE wikibase:label { bd:serviceParam wikibase:language \"en\". } }";
+        return SPARQL_URL + "?query=" + HttpHelper.encode(query);
+    }
+    /** Ζωντανή κλήση· αν αποτύχει, η αποθηκευμένη απάντηση (αν υπάρχει), αλλιώς το αρχικό σφάλμα. */
+    private String fetch(String url, String accept, String snapshotType, String snapshotQuery) {
+        try {
+            return http.get(url, accept);
+        } catch (ExternalApiException e) {
+            String saved = snapshots.get(snapshotType, snapshotQuery);
+            if (saved == null) {
+                throw e;
+            }
+            return saved;
+        }
     }
     public List<WikidataEntity> search(String name) {
         List<WikidataEntity> result = new ArrayList<>();
-
         if (name == null || name.isBlank()) {
             return result;
         }
-        String url = SEARCH_URL + "?action=wbsearchentities&format=json&formatversion=2&language=en&type=item&limit=5"
-                + "&search=" + HttpHelper.encode(name.trim());
-        String json = http.get(url, "application/json");
+        String json = fetch(searchUrl(name), "application/json", "wikidata-search", name);
         return parseSearch(json);
     }
     /** Ξεχωριστή μέθοδος, ώστε να δοκιμάζεται με έτοιμο κείμενο χωρίς internet. */
@@ -54,12 +80,7 @@ public class WikidataClient {
         if (qid == null || !qid.matches("Q\\d+")) {
             throw new IllegalArgumentException("Άκυρος κωδικός Wikidata: " + qid);
         }
-        String query = "SELECT ?rel ?value ?valueLabel WHERE { "
-                + "VALUES (?p ?rel) { (wdt:P569 \"γέννηση\") (wdt:P22 \"πατέρας\") (wdt:P25 \"μητέρα\") "
-                + "(wdt:P26 \"σύζυγος\") (wdt:P40 \"παιδί\") } "
-                + "wd:" + qid + " ?p ?value . "
-                + "SERVICE wikibase:label { bd:serviceParam wikibase:language \"en\". } }";
-        String csv = http.get(SPARQL_URL + "?query=" + HttpHelper.encode(query), "text/csv");
+        String csv = fetch(factsUrl(qid), "text/csv", "wikidata-facts", qid);
         return parseFacts(csv);
     }
     /** Διαβάζει το CSV: πρώτη γραμμή επικεφαλίδες, μετά rel,value,valueLabel. */
@@ -94,7 +115,6 @@ public class WikidataClient {
                 cols.add(current.toString());
                 current.setLength(0);
             } else {
-
                 current.append(c);
             }
         }
