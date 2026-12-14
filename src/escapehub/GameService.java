@@ -39,36 +39,41 @@ public class GameService {
             throw new IllegalArgumentException("Δεν υπάρχει γρίφος " + puzzleId);
         }
 
-        // 1. Έλεγχος κατάστασης ΠΡΙΝ από την απάντηση
-        PuzzleStatus status = RuleEngine.status(puzzle, session);
-        if (status == PuzzleStatus.SOLVED) {
-            return AnswerResult.alreadySolved("Ο γρίφος έχει ήδη λυθεί.");
-        }
-        if (status == PuzzleStatus.LOCKED) {
-            List<String> titles = new ArrayList<>();
-            for (String id : RuleEngine.missing(puzzle, session)) {
-                titles.add(mission.getEvidence(id).getTitle());
+        // Εβδ. 6: όλος ο έλεγχος γίνεται «κλειδωμένος» στη συνεδρία της ομάδας.
+        // Αν δύο μέλη απαντήσουν τον ίδιο γρίφο την ίδια στιγμή, ο δεύτερος περιμένει
+        // και βλέπει ALREADY_SOLVED, οπότε το στοιχείο και η λύση γράφονται μία φορά.
+        synchronized (session) {
+            // 1. Έλεγχος κατάστασης ΠΡΙΝ από την απάντηση
+            PuzzleStatus status = RuleEngine.status(puzzle, session);
+            if (status == PuzzleStatus.SOLVED) {
+                return AnswerResult.alreadySolved("Ο γρίφος έχει ήδη λυθεί.");
             }
-            return AnswerResult.locked("Ο γρίφος είναι κλειδωμένος. Λείπουν: " + titles);
-        }
+            if (status == PuzzleStatus.LOCKED) {
+                List<String> titles = new ArrayList<>();
+                for (String id : RuleEngine.missing(puzzle, session)) {
+                    titles.add(mission.getEvidence(id).getTitle());
+                }
+                return AnswerResult.locked("Ο γρίφος είναι κλειδωμένος. Λείπουν: " + titles);
+            }
 
-        // 2. Ο ίδιος ο γρίφος ελέγχει την απάντηση (πολυμορφισμός)
-        AnswerResult result = puzzle.check(session, username, answer);
+            // 2. Ο ίδιος ο γρίφος ελέγχει την απάντηση (πολυμορφισμός)
+            AnswerResult result = puzzle.check(session, username, answer);
 
-        // 3. Ενημέρωση κατάστασης
-        if (result.getOutcome() == AnswerResult.Outcome.SOLVED) {
-            long now = System.currentTimeMillis();
-            session.markSolved(puzzle.getId());
-            if (puzzle.getRewardEvidence() != null) {
-                session.addEvidence(puzzle.getRewardEvidence(), username, now);
+            // 3. Ενημέρωση κατάστασης
+            if (result.getOutcome() == AnswerResult.Outcome.SOLVED) {
+                long now = System.currentTimeMillis();
+                session.markSolved(puzzle.getId());
+                if (puzzle.getRewardEvidence() != null) {
+                    session.addEvidence(puzzle.getRewardEvidence(), username, now);
+                }
+                if (puzzle.isFinalStep()) {
+                    session.markCompleted(now);
+                }
+            } else if (result.getOutcome() == AnswerResult.Outcome.WRONG) {
+                session.addWrongAnswer();
             }
-            if (puzzle.isFinalStep()) {
-                session.markCompleted(now);
-            }
-        } else if (result.getOutcome() == AnswerResult.Outcome.WRONG) {
-            session.addWrongAnswer();
+            return result;
         }
-        return result;
     }
 
     /**

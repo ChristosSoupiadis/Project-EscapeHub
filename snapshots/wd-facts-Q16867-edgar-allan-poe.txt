@@ -1,0 +1,9 @@
+# Αποθηκευμένη απάντηση API (R7). Δείγμα: ξαναγράψτε το με την πραγματική απάντηση τρέχοντας το RefreshSnapshots.
+type=wikidata-facts
+query=Q16867
+puzzles=lm-wife
+saved=δείγμα
+---
+rel,value,valueLabel
+γέννηση,1809-01-19T00:00:00Z,1809-01-19T00:00:00Z
+σύζυγος,,Virginia Eliza Clemm Poe
