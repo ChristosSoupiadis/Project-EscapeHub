@@ -7,8 +7,9 @@ import java.util.regex.Pattern;
 public class OpenLibraryClient {
     private static final String SEARCH_URL = "https://openlibrary.org/search.json";
     private static final Pattern OBJECT = Pattern.compile("\\{[^{}]*\\}"); // ένα αντικείμενο χωρίς άλλα μέσα του
-    private final HttpHelper http;
-    public OpenLibraryClient(HttpHelper http) {
+    private final Fetcher http;
+
+    public OpenLibraryClient(Fetcher http) {
         this.http = http;
     }
     public List<Book> search(String query) {
