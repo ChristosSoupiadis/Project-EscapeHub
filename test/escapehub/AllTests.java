@@ -19,14 +19,43 @@ public class AllTests {
         hints(); // εβδ. 5 (Α1): έλεγχοι για τα νέα της εβδ. 4
         leaderboard();
         restart();
-        StorageTests.run();
+        StorageTests.run(); // εβδ. 5 (Α2): αποθήκευση και φόρτωση
+                            // εβδ. 6: οι νέες κλάσεις tests. Κάθε μέλος φτιάχνει τη δική του κλάση με μέθοδο
+                            // public static void run(). Αν η κλάση δεν έχει γίνει ακόμα merge, απλώς παραλείπεται,
+                            // οπότε κανείς δεν χρειάζεται να αλλάξει αυτό το αρχείο (και δεν βγαίνουν conflicts).
+        runIfPresent("escapehub.OrderTests"); // Β3: ίδια αποστολή με διαφορετικές σειρές (κρίσιμοσενάριο 2)
+        runIfPresent("escapehub.ConcurrencyTests"); // Γ1: ταυτόχρονη ενημέρωση ημερολογίου (κρίσιμο σενάριο5)
+        runIfPresent("escapehub.ApiFailureTests"); // Δ1: αποτυχία εξωτερικού API (κρίσιμο σενάριο 3)
+        runIfPresent("escapehub.SecurityTests"); // Δ2: παράκαμψη κανόνων μέσω HTTP (κρίσιμο σενάριο 4)
+        runIfPresent("escapehub.SnapshotTests"); // Α2: snapshots (R7)
+        runIfPresent("escapehub.VersionTests"); // Γ3: έκδοση εφαρμογής
 
-        System.out.println();
         System.out.println(Check.summary());
-        if (Check.failed() > 0) {
-            System.exit(1);
+        // εβδ. 6: πάντα System.exit, γιατί κάποια tests ξεκινούν server (π.χ. SecurityTests)
+        // και χωρίς αυτό το πρόγραμμα δεν θα τελείωνε ποτέ (το CI θα «κρεμούσε»).
+        System.exit(Check.failed() > 0 ? 1 : 0);
+    }
+    /**
+     * Τρέχει τη μέθοδο run() μιας κλάσης tests, αν υπάρχει (εβδ. 6).
+     * Αν η run() πετάξει εξαίρεση, μετράει ως αποτυχημένος έλεγχος.
+     */
+    private static void runIfPresent(String className) {
+        Class<?> cls;
+        try {
+            cls = Class.forName(className);
+        } catch (ClassNotFoundException e) {
+            System.out.println();
+            System.out.println("(" + className + ": δεν υπάρχει ακόμα, παραλείπεται)");
+            return;
+        }
+        try {
+            cls.getMethod("run").invoke(null);
+        } catch (ReflectiveOperationException e) {
+            Throwable cause = e.getCause() != null ? e.getCause() : e;
+            Check.isTrue(className + " τελείωσε χωρίς εξαίρεση (" + cause + ")", false);
         }
     }
+
     // ---------------- Απαντήσεις ----------------
     private static void answers() {
         System.out.println("Απαντήσεις (AnswerNormalizer)");
