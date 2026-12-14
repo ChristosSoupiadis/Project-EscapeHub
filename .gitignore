@@ -4,3 +4,4 @@ data/
 *.iml/
 db.properties
 .env
+version.properties

@@ -20,6 +20,15 @@ COPY --from=build /src/out ./out
 COPY --from=build /src/missions ./missions
 COPY --from=build /src/snapshots ./snapshots
 
+# Ποια έκδοση είναι (τη δίνει το release workflow, π.χ. v0.6.0, το commit και την ώρα). Φαίνεται κάτω σε κάθε σελίδα και στο /version.
+ARG VERSION=dev
+ARG COMMIT
+ARG BUILT
+RUN printf 'version=%s\ncommit=%s\nbuilt=%s\n' "$VERSION" "$COMMIT" "$BUILT" > version.properties
+LABEL org.opencontainers.image.source="https://github.com/ChristosSoupiadis/Project-EscapeHub" \
+      org.opencontainers.image.description="EscapeHub - ομαδικό escape room (εργασία εξαμήνου)" \
+      org.opencontainers.image.version="$VERSION"
+
 # Στο container: κατευθείαν web server, που ακούει σε όλες τις διευθύνσεις (όχι μόνο localhost)
 ENV ESCAPEHUB_MODE=web \
     ESCAPEHUB_HOST=0.0.0.0 \
