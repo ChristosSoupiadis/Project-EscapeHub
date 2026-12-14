@@ -28,6 +28,7 @@ public class WebServer {
     private final TeamService teamService;
     private final GameService gameService;
     private final SearchService searchService;
+    private HttpServer server; // εβδ. 6: για να σταματά (stop)
     private final Map<String, String> loggedIn = new HashMap<>(); // SID → username
     private final SecureRandom random = new SecureRandom();
     public WebServer(AppData data, DataStore store, MissionCatalog missions, UserService userService,
@@ -40,13 +41,30 @@ public class WebServer {
         this.gameService = gameService;
         this.searchService = searchService;
     }
+    /** Ξεκινά στο localhost (έτσι το καλούν τα tests). */
     public void start(int port) throws IOException {
-        HttpServer server = HttpServer.create(new InetSocketAddress("localhost", port), 0);
+        start(ServerConfig.DEFAULT_HOST, port);
+    }
+
+    /**
+     * Ξεκινά τον server (εβδ. 6: με διεύθυνση).
+     * Στον υπολογιστή μας ακούει μόνο στο localhost (κανείς άλλος στο δίκτυο).
+     * Μέσα στο Docker πρέπει να ακούει παντού (0.0.0.0), αλλιώς το «ports: 8080:8080» δεν φτάνει στον server.
+     */
+    public void start(String host, int port) throws IOException {
+        server = HttpServer.create(new InetSocketAddress(host, port), 0);
         server.createContext("/", this::handle);
-// Χωρίς executor: όλα τα αιτήματα εξυπηρετούνται ένα-ένα, άρα δεν έχουμε
-// προβλήματα όταν δύο παίκτες απαντούν την ίδια στιγμή.
+        // Χωρίς executor: όλα τα αιτήματα εξυπηρετούνται ένα-ένα, άρα δεν έχουμε
+        // προβλήματα όταν δύο παίκτες απαντούν την ίδια στιγμή.
         server.setExecutor(null);
         server.start();
+    }
+
+    /** Σταματά τον server (εβδ. 6). Το χρησιμοποιούν τα tests, ώστε να μη μένει ανοιχτός μετά. */
+    public void stop() {
+        if (server != null) {
+            server.stop(0);
+        }
     }
     // ---------------- Δρομολόγηση ----------------
     private void handle(HttpExchange ex) throws IOException {
@@ -82,6 +100,8 @@ public class WebServer {
                     case "/search" -> requireUser(ex, user, () -> searchPage(ex, user, query));
                     case "/leaderboard" -> requireUser(ex, user, () -> leaderboardPage(ex, user)); // εβδ. 4
                     case "/profile" -> requireUser(ex, user, () -> profilePage(ex, user)); // εβδ. 5
+                    case "/version" -> sendText(ex, Version.current().details());                  // εβδ. 6
+                    case "/health" -> sendText(ex, health());                                      // εβδ. 6 (Docker)
                     default -> send(ex, 404, HtmlPage.page("Δεν βρέθηκε", user, null,
                             "<div class=\"card\">Η σελίδα δεν υπάρχει. <a href=\"/\">Αρχική</a></div>"));
                 }
@@ -498,6 +518,24 @@ required>
         byte[] bytes = html.getBytes(StandardCharsets.UTF_8);
         ex.getResponseHeaders().set("Content-Type", "text/html; charset=UTF-8");
         ex.sendResponseHeaders(status, bytes.length);
+        try (OutputStream out = ex.getResponseBody()) {
+            out.write(bytes);
+        }
+    }
+    /**
+     * Απάντηση του /health (εβδ. 6): το καλεί το Docker (HEALTHCHECK) για να ξέρει ότι η εφαρμογή ζει.
+     * Δεν χρειάζεται σύνδεση και δεν δείχνει κανένα προσωπικό στοιχείο: μόνο ότι ο server απαντά
+     * και πόσες αποστολές φορτώθηκαν. Ξεκινά πάντα με «OK».
+     */
+    private String health() {
+        return "OK\nαποστολές: " + missions.all().size() + "\nέκδοση: " + Version.current().getVersion() + "\n";
+    }
+
+    /** Απλό κείμενο (όχι σελίδα HTML), π.χ. για το /health και το /version (εβδ. 6). */
+    private void sendText(HttpExchange ex, String text) throws IOException {
+        byte[] bytes = text.getBytes(StandardCharsets.UTF_8);
+        ex.getResponseHeaders().set("Content-Type", "text/plain; charset=UTF-8");
+        ex.sendResponseHeaders(200, bytes.length);
         try (OutputStream out = ex.getResponseBody()) {
             out.write(bytes);
         }

@@ -1,0 +1,49 @@
+# EscapeHub + MySQL με μία εντολή (εβδ. 6).
+#   1) Αντέγραψε το .env.example σε .env και βάλε δικούς σου κωδικούς (το .env ΔΕΝ ανεβαίνει στο GitHub)
+#   2) docker compose up            → άνοιξε http://localhost:8080
+#   3) Ctrl+C για να σταματήσει     (docker compose down = σβήνει τα containers, ΟΧΙ τα δεδομένα)
+# Συγκεκριμένη έκδοση από το GitHub: βάλε π.χ. ESCAPEHUB_VERSION=v0.6.0 στο .env
+# Ο κώδικας του φακέλου σου αντί για το image του GitHub:  docker compose up --build
+# Κατάσταση (healthy/unhealthy):  docker compose ps      Logs της εφαρμογής:  docker compose logs app
+
+services:
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_DATABASE: escapehub
+      MYSQL_USER: escapehub
+      MYSQL_PASSWORD: ${DB_PASSWORD:?Αντέγραψε το .env.example σε .env}
+      MYSQL_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:?Αντέγραψε το .env.example σε .env}
+    command: --character-set-server=utf8mb4 --collation-server=utf8mb4_unicode_ci
+    volumes:
+      - db-data:/var/lib/mysql
+    healthcheck:
+      # η εφαρμογή ξεκινά μόνο όταν η βάση είναι έτοιμη να δεχτεί συνδέσεις
+      # (127.0.0.1 και όχι localhost: έτσι ελέγχεται η πραγματική θύρα δικτύου, όχι η προσωρινή βάση της πρώτης εκκίνησης)
+      test: ["CMD-SHELL", "mysqladmin ping -h 127.0.0.1 -u root -p$$MYSQL_ROOT_PASSWORD"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  app:
+    # Πρώτα δοκιμάζει να κατεβάσει το image αυτής της έκδοσης από το GitHub (GHCR).
+    # Αν δεν βρεθεί, το φτιάχνει από τον κώδικα του φακέλου (build: .).
+    image: ghcr.io/christossoupiadis/project-escapehub:${ESCAPEHUB_VERSION:-latest}
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      DB_URL: jdbc:mysql://db:3306/escapehub?useSSL=false&allowPublicKeyRetrieval=true&characterEncoding=UTF-8
+      DB_USER: escapehub
+      DB_PASSWORD: ${DB_PASSWORD}
+    ports:
+      - "8080:8080"
+    volumes:
+      - app-data:/app/data
+    # αν η εφαρμογή σταματήσει από σφάλμα, το Docker την ξαναξεκινά (όχι αν τη σταματήσουμε εμείς)
+    restart: unless-stopped
+
+volumes:
+  db-data:
+  app-data:

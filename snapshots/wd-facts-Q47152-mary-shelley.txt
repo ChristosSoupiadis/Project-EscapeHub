@@ -1,0 +1,12 @@
+# Αποθηκευμένη απάντηση API (R7). Δείγμα: ξαναγράψτε το με την πραγματική απάντηση τρέχοντας το RefreshSnapshots.
+type=wikidata-facts
+query=Q47152
+puzzles=book-author-born,portrait-spouse
+saved=δείγμα
+---
+rel,value,valueLabel
+γέννηση,1797-08-30T00:00:00Z,1797-08-30T00:00:00Z
+πατέρας,,William Godwin
+μητέρα,http://www.wikidata.org/entity/Q101638,Mary Wollstonecraft
+σύζυγος,http://www.wikidata.org/entity/Q93343,Percy Bysshe Shelley
+παιδί,,Percy Florence Shelley

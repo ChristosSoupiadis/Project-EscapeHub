@@ -1,5 +1,6 @@
-# CI: σε κάθε push και Pull Request μεταγλωττίζει τον κώδικα
-# και ελέγχει ότι το πρόγραμμα ξεκινά και φορτώνει τις αποστολές.
+# CI: σε κάθε push και Pull Request μεταγλωττίζει τον κώδικα,
+# ελέγχει ότι το πρόγραμμα ξεκινά, κάνει στατική ανάλυση (Checkstyle) και τρέχει όλα τα tests.
+# Αν αποτύχει οποιοδήποτε βήμα, το PR δείχνει X και ΔΕΝ γίνεται merge.
 name: CI
 
 on:
@@ -9,6 +10,7 @@ on:
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
       - uses: actions/checkout@v4
 
@@ -27,6 +29,11 @@ jobs:
           echo "0" | java -Dfile.encoding=UTF-8 -cp out escapehub.Main > run.txt
           cat run.txt
           grep -q "=== EscapeHub" run.txt
+
+      - name: Στατική ανάλυση (Checkstyle)
+        run: |
+          curl -sSL -o checkstyle.jar https://github.com/checkstyle/checkstyle/releases/download/checkstyle-10.21.1/checkstyle-10.21.1-all.jar
+          java -jar checkstyle.jar -c checkstyle.xml src test
 
       - name: Compile tests
         run: javac -encoding UTF-8 -cp out -d out-test $(find test/escapehub -name "*.java")
