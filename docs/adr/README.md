@@ -8,5 +8,6 @@
 | [0002](0002-missions-as-text-files.md) | Αποστολές ως αρχεία κειμένου (R9) | 1 |
 | [0003](0003-plain-java-without-framework.md) | Καθαρή Java χωρίς framework | 1 |
 | [0004](0004-mysql-behind-datastore.md) | MySQL πίσω από το ίδιο API του DataStore | 5 |
+| [0005](0005-requirements-change.md) | Αλλαγή απαιτήσεων του Sprint 3 (εβδ. 7-8) |
 
 Νέο ADR: αντέγραψε ένα υπάρχον, άλλαξε αριθμό και τίτλο, και συμπλήρωσε Πλαίσιο / Απόφαση / Συνέπειες.
