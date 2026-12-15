@@ -30,6 +30,10 @@ public class AllTests {
         runIfPresent("escapehub.SnapshotTests"); // Α2: snapshots (R7)
         runIfPresent("escapehub.VersionTests"); // Γ3: έκδοση εφαρμογής
         runIfPresent("escapehub.DockerConfigTests"); // Γ2: ρυθμίσεις Docker, /health
+        // εβδ. 7
+        runIfPresent("escapehub.DependencyTests");   // Γ1: αλληλεξαρτώμενοι γρίφοι (DEPENDS)
+        runIfPresent("escapehub.ValidatorTests");    // Γ2: κύκλοι και γρίφοι που δεν ανοίγουν ποτέ
+        runIfPresent("escapehub.IntegrationTests");  // Γ3: ολόκληρη αποστολή μέσω HTTP, με αποθήκευση
 
         System.out.println(Check.summary());
         // εβδ. 6: πάντα System.exit, γιατί κάποια tests ξεκινούν server (π.χ. SecurityTests)
