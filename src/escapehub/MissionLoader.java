@@ -15,6 +15,7 @@ import java.util.stream.Stream;
  * Διαβάζει αποστολές από αρχεία κειμένου.
  * Μορφή: μία εγγραφή ανά γραμμή, πεδία χωρισμένα με '|'.
  * Οι γραμμές με '#' είναι σχόλια.
+ *  Εβδ. 7–8: προαιρετική γραμμή DEPENDS|id_γρίφου|id1, id2 (ο γρίφος ανοίγει αφού λυθούν οι id1, id2).
  */
 public class MissionLoader {
 
@@ -116,6 +117,12 @@ public class MissionLoader {
                                 f[1].trim(), f[2]);
                     }
 
+                    case "DEPENDS" -> {
+                        // εβδ. 7–8: αλληλεξαρτώμενοι γρίφοι
+                        need(f, 3);
+                        addDependencies(requireMission(mission), f[1].trim(), f[2]);
+                    }
+
                     default -> throw new IllegalStateException("άγνωστη εγγραφή '" + f[0] + "'");
                 }
             } catch (RuntimeException e) {
@@ -184,6 +191,27 @@ public class MissionLoader {
     private static void need(String[] fields, int count) {
         if (fields.length != count) {
             throw new IllegalStateException("περίμενα " + count + " πεδία, βρήκα " + fields.length);
+        }
+    }
+
+    /**
+     * Διαβάζει μια γραμμή DEPENDS (εβδ. 7–8), π.χ. {@code DEPENDS|archive-final|letter-sequence, book-author}.
+     * Ο γρίφος πρέπει να έχει ήδη οριστεί με γραμμή PUZZLE πιο πάνω στο αρχείο. Γι' αυτό οι γραμμές
+     * DEPENDS μπαίνουν μετά τους γρίφους, όπως και τα HINT. Αν οι γρίφοι της λίστας υπάρχουν,
+     * αν δεν εξαρτάται από τον εαυτό του και αν δεν υπάρχει κύκλος, το ελέγχει μετά ο MissionValidator,
+     * ώστε να εμφανιστούν όλα τα λάθη μαζί.
+     */
+    private static void addDependencies(Mission mission, String puzzleId, String list) {
+        Puzzle puzzle = mission.getPuzzle(puzzleId);
+        if (puzzle == null) {
+            throw new IllegalStateException("DEPENDS για γρίφο που δεν έχει οριστεί (ακόμα): " + puzzleId
+                    + ". Οι γραμμές DEPENDS μπαίνουν μετά τις γραμμές PUZZLE.");
+        }
+        if (empty(list)) {
+            throw new IllegalStateException("DEPENDS χωρίς γρίφους για το " + puzzleId);
+        }
+        for (String other : list.trim().split("\\s*,\\s*")) {
+            puzzle.addDependency(other);
         }
     }
 
