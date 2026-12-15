@@ -73,11 +73,55 @@ public class MissionValidator {
             errors.add("πρέπει να υπάρχει ακριβώς ένας τελικός γρίφος "
                     + "(βρέθηκαν " + finals + ")");
         }
+          // εβδ. 7–8: αλληλεξαρτώμενοι γρίφοι
+        checkDependencies(m, errors);
 
         if (!errors.isEmpty()) {
             throw new IllegalStateException(
                     "Αποστολή " + m.getId() + ":\n - "
                             + String.join("\n - ", errors));
+        }
+    }
+
+    /**
+     * Εβδ. 7–8: έλεγχοι για τις εξαρτήσεις ανάμεσα στους γρίφους.
+     * Πρώτα τα απλά λάθη (άγνωστος γρίφος, εξάρτηση από τον εαυτό του). Μόνο αν δεν υπάρχουν,
+     * κοιτάμε όλη την αποστολή ως γράφο (MissionGraph): κύκλοι, στοιχεία που δεν δίνει κανείς,
+     * γρίφοι που δεν ανοίγουν ποτέ. Έτσι ένα λάθος στο αρχείο φαίνεται με την εκκίνηση του προγράμματος
+     * και όχι όταν μια ομάδα «κολλήσει» στη μέση της αποστολής.
+     */
+    private static void checkDependencies(Mission m, List<String> errors) {
+        boolean simpleErrors = false;
+        for (Puzzle p : m.getPuzzles()) {
+            for (String other : p.getDependsOn()) {
+                if (other.equals(p.getId())) {
+                    errors.add("γρίφος " + p.getId() + ": εξαρτάται από τον εαυτό του");
+                    simpleErrors = true;
+                } else if (m.getPuzzle(other) == null) {
+                    errors.add("γρίφος " + p.getId() + ": εξαρτάται από άγνωστο γρίφο " + other);
+                    simpleErrors = true;
+                } else if (m.getPuzzle(other).isFinalStep()) {
+                    errors.add("γρίφος " + p.getId() + ": εξαρτάται από τον τελικό γρίφο " + other
+                            + " (μετά τον τελικό η αποστολή έχει ήδη τελειώσει)");
+                    simpleErrors = true;
+                }
+            }
+        }
+        if (simpleErrors || !errors.isEmpty()) {
+            return; // ο γράφος έχει νόημα μόνο όταν όλα τα ids είναι σωστά
+        }
+
+        MissionGraph graph = new MissionGraph(m);
+        for (String evidence : graph.evidenceNobodyGives()) {
+            errors.add("το στοιχείο " + evidence + " το ζητά κάποιος γρίφος, αλλά δεν το δίνει κανένας");
+        }
+        List<String> cycle = graph.findCycle();
+        if (!cycle.isEmpty()) {
+            errors.add("κύκλος εξαρτήσεων: " + String.join(" → ", cycle) + " (κανένας από αυτούς δεν θα ανοίξει ποτέ)");
+            return; // οι γρίφοι του κύκλου θα έβγαιναν και «δεν ανοίγουν ποτέ»: φτάνει ένα μήνυμα
+        }
+        for (String id : graph.unreachable()) {
+            errors.add("γρίφος " + id + ": δεν ανοίγει ποτέ, όποια σειρά κι αν ακολουθήσει η ομάδα");
         }
     }
 
