@@ -21,9 +21,26 @@ public class DataStore {
     private final File file;
     private MySqlStore mysql;   // null = αποθήκευση σε αρχείο
     public DataStore(String path) {
-        this.file = new File(path);
-        this.mysql = readConfig();
+        this(path, true);
     }
+
+    /**
+     * Εβδ. 7–8: ο ίδιος constructor, με επιλογή αν επιτρέπεται βάση.
+     * @param useDatabase false = πάντα αρχείο, ακόμα κι αν υπάρχει db.properties ή DB_URL
+     */
+    private DataStore(String path, boolean useDatabase) {
+        this.file = new File(path);
+        this.mysql = useDatabase ? readConfig() : null;
+    }
+
+    /**
+     * Αποθήκευση ΜΟΝΟ σε αρχείο (εβδ. 7–8). Τη χρησιμοποιούν τα integration tests, ώστε να μην
+     * αγγίξουν ποτέ την πραγματική βάση MySQL κάποιου μέλους που έχει db.properties.
+     */
+    public static DataStore fileOnly(String path) {
+        return new DataStore(path, false);
+    }
+
     /**
      * Πού αποθηκεύουμε:
      *  1. εβδ. 6 (Docker): αν υπάρχει η μεταβλητή περιβάλλοντος DB_URL → MySQL με DB_URL, DB_USER, DB_PASSWORD
