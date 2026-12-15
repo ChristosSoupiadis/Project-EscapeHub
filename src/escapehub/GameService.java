@@ -1,8 +1,5 @@
 package escapehub;
 
-import java.util.ArrayList;
-import java.util.List;
-
 /**
  * Η «καρδιά» του παιχνιδιού: έναρξη/συνέχεια συνεδρίας και έλεγχος απαντήσεων.
  * Η κατάσταση διαβάζεται πάντα από το GameSession, ποτέ από αυτό που λέει ο παίκτης,
@@ -49,11 +46,8 @@ public class GameService {
                 return AnswerResult.alreadySolved("Ο γρίφος έχει ήδη λυθεί.");
             }
             if (status == PuzzleStatus.LOCKED) {
-                List<String> titles = new ArrayList<>();
-                for (String id : RuleEngine.missing(puzzle, session)) {
-                    titles.add(mission.getEvidence(id).getTitle());
-                }
-                return AnswerResult.locked("Ο γρίφος είναι κλειδωμένος. Λείπουν: " + titles);
+                // εβδ. 7–8: το μήνυμα λέει και ποια στοιχεία λείπουν και ποιους γρίφους πρέπει να λύσετε πρώτα
+                return AnswerResult.locked("Ο γρίφος είναι κλειδωμένος. " + RuleEngine.lockReason(puzzle, session, mission));
             }
 
             // 2. Ο ίδιος ο γρίφος ελέγχει την απάντηση (πολυμορφισμός)
