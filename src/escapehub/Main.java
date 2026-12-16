@@ -303,7 +303,8 @@ public class Main {
             String where = p.getPathId() == null ? "Τελικό" : mission.getPath(p.getPathId()).getTitle();
             System.out.printf("%d. [%s] %-10s %s%n", number, statusSymbol(status), where, p.getTitle());
             if (status == PuzzleStatus.LOCKED) {
-                System.out.println(" λείπουν: " + titlesOf(mission, RuleEngine.missing(p, session)));
+            // εβδ. 7–8: στοιχεία που λείπουν ή/και γρίφοι που πρέπει να λυθούν πρώτα
+                System.out.println(" " + RuleEngine.lockReason(p, session, mission));
             }
             number++;
         }

@@ -373,13 +373,32 @@ required>
             return sb.toString();
         }
         if (status == PuzzleStatus.LOCKED) {
-            sb.append("<p>🔒 Κλειδωμένος. Λείπουν:</p><ul>");
-            for (String id : RuleEngine.missing(pz, session)) {
-                sb.append("<li>").append(HtmlPage.esc(mission.getEvidence(id).getTitle())).append("</li>");
+// εβδ. 7–8: λείπουν στοιχεία ή/και γρίφοι που πρέπει να λυθούν πρώτα (DEPENDS)
+            sb.append("<p> Κλειδωμένος</p><ul>");
+            List<String> evidence = RuleEngine.missing(pz, session);
+            if (!evidence.isEmpty()) {
+                sb.append("<li>Λείπουν στοιχεία: ");
+                for (int i = 0; i < evidence.size(); i++) {
+                    sb.append(i > 0 ? ", " : "").append("<b>")
+                            .append(HtmlPage.esc(mission.getEvidence(evidence.get(i)).getTitle())).append("</b>");
+                }
+                sb.append("</li>");
+            }
+            List<String> puzzles = RuleEngine.missingPuzzles(pz, session);
+            if (!puzzles.isEmpty()) {
+                sb.append("<li>Πρώτα λύστε: ");
+                for (int i = 0; i < puzzles.size(); i++) {
+                    Puzzle before = mission.getPuzzle(puzzles.get(i));
+                    String path = before.getPathId() == null ? "" : " (" + mission.getPath(before.getPathId()).g etTitle() + ")";
+                    sb.append(i > 0 ? ", " : "").append("<b>").append(HtmlPage.esc(before.getTitle())).append("< /b>")
+                            .append(HtmlPage.esc(path));
+                }
+                sb.append("</li>");
             }
             sb.append("</ul></div>");
             return sb.toString();
         }
+
         sb.append("<p>").append(HtmlPage.esc(pz.getQuestion())).append("</p>");
         String hidden = "<input type=\"hidden\" name=\"team\" value=\"" + HtmlPage.esc(team.getInviteCode()) +
                 "\">"
