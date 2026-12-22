@@ -8,7 +8,7 @@ name: Mutation testing
 
 on:
   push:
-    branches: [ main, w78-a-pit ]
+    branches: [ main ]
   workflow_dispatch:
 
 jobs:
