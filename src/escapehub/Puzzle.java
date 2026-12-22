@@ -15,6 +15,15 @@ public abstract class Puzzle {
     private final String rewardEvidence; // ποιο στοιχείο παίρνει όταν τον λύσει
     private final boolean finalStep;
 
+    /**
+     * Εβδ. 7 (αλληλεξαρτώμενοι γρίφοι): ποιοι ΑΛΛΟΙ γρίφοι πρέπει να έχουν λυθεί πριν ανοίξει αυτός.
+     * Διαφορά από το requires: το requires ζητά στοιχεία (που μπορεί να τα δίνουν διάφοροι γρίφοι),
+     * ενώ εδώ ζητάμε συγκεκριμένους γρίφους, ακόμα και από άλλη διαδρομή.
+     * Δεν είναι final στον constructor, γιατί οι εξαρτήσεις διαβάζονται από ξεχωριστές γραμμές DEPENDS
+     * του αρχείου αποστολής, ΑΦΟΥ έχουν φτιαχτεί όλοι οι γρίφοι. Έτσι δεν αλλάζει κανένας constructor.
+     */
+
+    private final List<String> dependsOn = new ArrayList<>();
     protected Puzzle(String id, String pathId, String title, String question,
                      List<String> requires, String rewardEvidence, boolean finalStep) {
         this.id = id;
@@ -69,5 +78,22 @@ public abstract class Puzzle {
 
     public boolean isFinalStep() {
         return finalStep;
+    }
+
+    /**
+     * Προσθέτει έναν γρίφο που πρέπει να λυθεί πρώτα (εβδ. 7–8).
+     * Την καλεί μόνο ο MissionLoader όταν διαβάζει μια γραμμή DEPENDS. Διπλές εξαρτήσεις αγνοούνται.
+     *
+     * @param puzzleId το id του γρίφου που πρέπει να λυθεί πρώτα
+     */
+    public void addDependency(String puzzleId) {
+        if (!dependsOn.contains(puzzleId)) {
+            dependsOn.add(puzzleId);
+        }
+    }
+
+    /** Οι γρίφοι που πρέπει να λυθούν πρώτα (αντίγραφο, ώστε να μην αλλάζει απ' έξω). Κενή λίστα = καμία εξάρτηση. */
+    public List<String> getDependsOn() {
+        return new ArrayList<>(dependsOn);
     }
 }

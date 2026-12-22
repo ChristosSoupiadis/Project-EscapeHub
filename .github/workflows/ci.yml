@@ -33,10 +33,17 @@ jobs:
       - name: Στατική ανάλυση (Checkstyle)
         run: |
           curl -sSL -o checkstyle.jar https://github.com/checkstyle/checkstyle/releases/download/checkstyle-10.21.1/checkstyle-10.21.1-all.jar
-          java -jar checkstyle.jar -c checkstyle.xml src test
+          java -jar checkstyle.jar -c checkstyle.xml src test junit
 
       - name: Compile tests
         run: javac -encoding UTF-8 -cp out -d out-test $(find test/escapehub -name "*.java")
 
       - name: Run tests
         run: java -Dstdout.encoding=UTF-8 -cp out:out-test escapehub.AllTests
+
+      # εβδ. 7–8: tests σε JUnit 5 για τους κανόνες (τα χρησιμοποιεί και το mutation testing)
+      - name: JUnit tests (κανόνες)
+        run: |
+          curl -sSfL -o junit.jar https://repo1.maven.org/maven2/org/junit/platform/junit-platform-console-standalone/1.10.2/junit-platform-console-standalone-1.10.2.jar
+          javac -encoding UTF-8 -cp out:junit.jar -d out-junit $(find junit -name "*.java")
+          java -jar junit.jar execute -cp out:out-junit --select-package escapehub --disable-banner
